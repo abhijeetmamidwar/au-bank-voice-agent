@@ -1,0 +1,13 @@
+# Secrets: API keys live in .env and are never committed
+.env
+.env.*
+!.env.example
+
+# Dependencies and build leftovers
+node_modules/
+__pycache__/
+.venv/
+*.log
+
+# macOS
+.DS_Store
