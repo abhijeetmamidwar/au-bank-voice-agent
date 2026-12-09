@@ -6,15 +6,14 @@ LibreOffice is installed on the Mac, so both run in a throwaway Docker image.
 ```sh
 cd ~/Desktop/au-bank-voice-agent
 docker build -t aureka-deck-tools deck
-docker run --rm -v "$PWD/deck":/src:ro -v "$PWD/docs":/out aureka-deck-tools sh -c '
-  set -e; cp -r /src /tmp/w; cd /tmp/w
-  npm ci --no-audit --no-fund >/dev/null
-  NODE_PATH=/tmp/w/node_modules:/opt/deck/node_modules node build.js /out/AUreka-voice-agent-idea-deck.pptx
-  soffice --headless --convert-to pdf --outdir /out /out/AUreka-voice-agent-idea-deck.pptx >/dev/null 2>&1'
+docker run --rm -v "$PWD/deck":/src:ro -v "$PWD/docs":/out aureka-deck-tools /src/build.sh /out
 ```
 
 This overwrites both deck files in `docs/`. Change slides in `build.js`, not in PowerPoint, or the next rebuild
 loses the change.
+
+The architecture sketch and pen arrows are drawn by `sketch.js` with rough.js (MIT). The handwriting is
+Kalam (SIL Open Font License, `fonts/Kalam-OFL.txt`), kept in `fonts/` because Debian does not package it.
 
 `apply_theme.js` comes from Anthropic's pptx skill and is under the Apache License 2.0
 (`apply_theme.LICENSE.txt`).

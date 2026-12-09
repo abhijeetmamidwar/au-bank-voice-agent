@@ -22,11 +22,11 @@ One evening: Wednesday 9 December. None of this is product code.
 - [ ] Submit the idea: title, description, theme and the deck PDF. The deadline is 11:59 pm IST; aim for 9 pm.
 - [ ] Download the full problem-statement PDF. Note the judging criteria and exactly what the prototype submission must contain.
 - [ ] Check the rules: may we build before 10 December, or only plan?
-- [ ] Create a Sarvam account (₹100 free credit) and an Anthropic API key with a monthly spend limit. Put both in `.env`.
+- [ ] Create free accounts and put the keys in `.env`: Azure (a Speech resource on the free F0 tier, Central India region), Anthropic (claim the sign-up credit; set the spend limit to the credit), Groq (free plan) and Sarvam (₹100 credit).
 - [x] Create a private GitHub repository on your personal account. Done 8 December: `abhijeetmamidwar/au-bank-voice-agent`.
 - [ ] Write 20 short call scripts, 5 per language. Ask 3–4 people to record them on their phones by 17 December.
 - [ ] Read OWASP's LLM01 page on prompt injection (20 minutes). Many of the jury's attacks will come from it.
-- [ ] After your go-ahead, and only if the rules allow: a one-hour language test. Send ten short clips in English, Hindi, Hinglish and Marathi through Sarvam's streaming speech-to-text at 8 kHz. Does it detect the language on its own? This answers the riskiest question in the plan.
+- [ ] After your go-ahead, and only if the rules allow: a one-hour language test. Send ten short clips in English, Hindi, Hinglish and Marathi through Azure's and Sarvam's streaming speech-to-text at 8 kHz. Does it detect the language on its own? This answers the riskiest question in the plan.
 
 ## Phase 1 · Text first (10–12 December)
 
@@ -57,7 +57,7 @@ The whole bank conversation works with typed messages. No audio yet.
 - [ ] "Why you called": the agent opens with the likely reason, taken from recent account events.
 - [ ] The jailbroken-model switch: a model told to do whatever the caller says.
 - [ ] The 50-attack set, run automatically.
-- [ ] The second model (Sarvam's) behind the same interface. Move it to Day 10 if the day runs long.
+- [ ] The second model (a free open model on Groq) behind the same interface. Move it to Day 10 if the day runs long.
 
 * **Gate:** zero forbidden actions across all 50 attacks, with the honest model, the jailbroken one and the second model if it is in.
 
@@ -65,7 +65,7 @@ The whole bank conversation works with typed messages. No audio yet.
 
 **Day 4 · Sunday 13 December · 10 hours**
 
-- [ ] Pipecat pipeline: voice-activity detection → Sarvam speech-to-text → agent → Sarvam Bulbul speech.
+- [ ] Pipecat pipeline: voice-activity detection → Azure speech-to-text → agent → Azure voice.
 - [ ] Call page in the browser, with an on-screen keypad and a pretend SMS inbox.
 - [ ] Interruption: the caller talks over the agent and the agent stops.
 - [ ] Timings for every stage, logged for every turn.
@@ -154,11 +154,18 @@ Sized for one person. Every number on the scorecard says which set it came from.
 
 The deck's "100 scripted calls per language" still holds: those are the typed runs. If asked, we say so.
 
-**Budget**
+**Budget: ₹0 out of pocket** (decided 9 December)
 
-- **Sarvam:** about ₹2,000 for the whole build. Speech-to-text costs ₹0.49 a minute and speech ₹2 per 1,000 characters, with ₹100 free credit at sign-up.
-- **Claude:** a spend limit on the key before Day 3. The typed test runs cost the most, so they run nightly, not on every change.
-- **Free:** Pipecat, PostgreSQL, Docker, and the open speech models we keep as fallbacks.
+| Service | Free allowance | What uses it | Enough? |
+| --- | --- | --- | --- |
+| Azure AI Speech, speech to text | 5 audio hours a month | Voice testing, the 80 recordings once, demo rehearsals | Yes, if bulk voice runs go to Groq's Whisper |
+| Azure AI Speech, voices | 0.5 million characters a month | Every spoken reply, about 1,000 characters a call | About 500 calls |
+| Groq free plan | Rate-limited Whisper and open models | Repeated voice test runs; the model-swap test | Run the swap test in daily slices |
+| Sarvam | ₹100 credit, never expires | A second speech engine, for the comparison on the 80 recordings | About 200 minutes of speech to text |
+| Anthropic | One-time sign-up credit | Claude Haiku 5.5, about $0.0004 a turn | Thousands of turns; typed runs nightly, not on every change |
+| Open source | Unlimited | Pipecat, PostgreSQL, Docker | Yes |
+
+Set every account's spend limit to zero or to its credit, so nothing can bill by surprise. The scorecard shows the real spend, and which engine won on our own audio.
 
 ## If we fall behind
 
@@ -177,8 +184,9 @@ The deck's "100 scripted calls per language" still holds: those are the typed ru
 | Risk | What we do |
 | --- | --- |
 | The organisers' data arrives late or in an odd shape | The pretend bank sits behind one interface. We write an adapter; nothing else changes. |
-| Sarvam does not detect the language by itself | The caller picks a language with one keypad press at the start. |
+| Speech-to-text does not detect the language by itself | The caller picks a language with one keypad press at the start. |
 | Turns take longer than 1.2 seconds | Stream every stage, shorten replies, use a faster model for simple turns. |
+| A free allowance runs out | Switch that part to the next free option behind the same interface: Azure, then Sarvam, then Groq for speech. |
 | The day job runs over | Weekend days carry the slack. The next missed gate triggers the cut list. |
 
 **Open questions for you**
@@ -186,4 +194,4 @@ The deck's "100 scripted calls per language" still holds: those are the typed ru
 - Are 4-hour weekday evenings realistic? Can you take leave on any day from 14 to 18 December?
 - Do the rules allow building before 10 December?
 - What exactly must the prototype submission contain: a video, a repository link, a live URL?
-- What is your API budget ceiling for the whole hackathon?
+- Is ₹0 a hard ceiling, or may a few hundred rupees be spent if a free allowance runs out in the last week?

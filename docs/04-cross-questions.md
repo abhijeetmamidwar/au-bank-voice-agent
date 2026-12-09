@@ -73,7 +73,9 @@ Answer in about 30 seconds: the answer first, then one piece of proof. When the 
 
 | Question | What to say |
 | --- | --- |
-| What does one call cost? | Speech alone, at Sarvam's published pay-as-you-go prices: ₹0.49 a minute to transcribe and ₹2 per 1,000 characters spoken ([Sarvam pricing](https://www.sarvam.ai/api-pricing)). Take a three-minute call where the agent speaks about 1,200 characters, which is our assumption. That is about ₹1.50 plus ₹2.40, before the model and telephony. The demo logs give the full measured cost. |
+| What did the prototype cost? | Nothing out of pocket. Speech runs on Azure's free tier in its Central India region, the model on Anthropic's sign-up credit, and the rest is open source. The scorecard shows the real spend. |
+| Why Azure for speech, not an Indian vendor? | It has a free tier, an India region and Marathi voices. Sarvam sits behind the same interface, and I keep whichever measures best on our own phone audio. The bank picks the vendor; the gate doesn't change. |
+| What does one call cost? | In production, speech alone at Sarvam's published pay-as-you-go prices: ₹0.49 a minute to transcribe and ₹2 per 1,000 characters spoken ([Sarvam pricing](https://www.sarvam.ai/api-pricing)). Take a three-minute call where the agent speaks about 1,200 characters, which is our assumption. That is about ₹1.50 plus ₹2.40, before the model and telephony. The demo logs give the full measured cost. |
 | How many calls at once? | Each call is an independent session, so capacity grows by adding servers. The real limits are the speech and model providers' concurrency, which the bank negotiates. We show per-call resource use from the demo. |
 | How fast is it, really? | The target is 1.2 seconds from end of speech to first sound. We show the measured median and slowest 5% from our test calls. |
 | How does it connect to AU's core banking? | Through an adapter. The demo's mock bank has the same interface, and production swaps in the bank's API gateway. We never touch the core system directly. |
@@ -81,7 +83,7 @@ Answer in about 30 seconds: the answer first, then one piece of proof. When the 
 | What if a provider goes down? | Each part sits behind an interface with a second provider ready. If speech fails, the call goes to a human. |
 | Could it run entirely on the bank's own servers? | Yes, using open models: [IndicConformer](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual) (MIT licence) to transcribe, [Indic Parler-TTS](https://huggingface.co/ai4bharat/indic-parler-tts) (Apache 2.0) to speak, and an open language model. It is slower to set up but gives full control. |
 | Why Pipecat? | It is open source (BSD-2-Clause), handles streaming, interruption and turn-taking, and Sarvam publishes a guide for using it ([Sarvam](https://docs.sarvam.ai/api/integration/build-voice-agent-with-pipecat)). |
-| Does the speech service take phone audio directly? | Yes. Sarvam's realtime streaming accepts 8,000 Hz audio, including mu-law ([Sarvam docs](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/realtime-streaming)). |
+| Does the speech service take phone audio directly? | Yes. Azure's Speech SDK takes 8 kHz audio, and Sarvam's realtime streaming accepts 8,000 Hz audio, including mu-law ([Sarvam docs](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/realtime-streaming)). |
 
 ## Testing and quality
 
@@ -144,6 +146,7 @@ These could not be confirmed from an official page on 8 December 2026. Until the
 - [ ] Where Sarvam processes data. Its docs state retention periods but not location.
 - [ ] Which Claude models Amazon Bedrock serves in Mumbai, and whether any run in-region. Our reading suggests global routing only, which would mean data may leave India.
 - [ ] Pipecat's support for keypad (DTMF) input on our chosen telephony.
+- [ ] The free allowances on the day: Azure Speech F0 (5 audio hours and 0.5 million characters a month), Groq's free-plan limits, and the Anthropic sign-up credit.
 
 ## Sources
 

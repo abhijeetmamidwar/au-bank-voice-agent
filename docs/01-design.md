@@ -158,19 +158,20 @@ Two more rules keep the call feeling natural. The caller can interrupt at any ti
 
 ## Technology options
 
-The defaults favour hosted services, because they are fastest to build with. Each part sits behind its own interface, so a self-hosted model can replace a hosted one without touching the rest.
+The defaults are hosted services on free tiers and sign-up credits, so the prototype costs nothing out of pocket (decided 9 December). Each part sits behind its own interface, so a paid or self-hosted service can replace a free one without touching the rest.
 
 | Part | Default | Alternative | Note |
 | --- | --- | --- | --- |
 | Call channel | Browser call over WebRTC for the demo | A real number from an Indian telephony provider | Phone audio is 8 kHz. Test on real phone audio before the demo. |
 | Voice pipeline | [Pipecat](https://github.com/pipecat-ai/pipecat), open source, BSD-2-Clause | [LiveKit Agents](https://docs.livekit.io/agents/), open source, Apache 2.0 | Both handle streaming, interruption and turn-taking. |
-| Speech to text | [Sarvam Saaras v4](https://docs.sarvam.ai/api-reference-docs/getting-started/models/saarika.md), hosted, 11 languages | [AI4Bharat IndicConformer 600M](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual), MIT licence, 22 languages, self-hosted | Sarvam's older Saarika v2.5 is deprecated. Its sub-150 ms realtime mode was "coming soon" in February 2026 ([Sarvam](https://sarvam.ai/blogs/asr)): check before building on it. |
-| Language model | Claude Haiku 5.5: fast, reliable at calling tools | Claude Sonnet 5.5 for hard turns, or an open model hosted in India | The choice depends on whether transcripts may leave India. |
-| Speech synthesis | [Sarvam Bulbul v4 Flash](https://docs.sarvam.ai/api/api-guides-tutorials/models/bulbul), hosted, 11 languages, streams at 8 kHz | [AI4Bharat Indic Parler-TTS](https://huggingface.co/ai4bharat/indic-parler-tts), Apache 2.0, self-hosted | AI4Bharat's card recommends its newer Indic-Speak model. |
+| Speech to text | [Azure AI Speech](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=stt), free tier (F0), Central India region: real-time hi-IN, mr-IN and en-IN, 5 audio hours a month free | [Sarvam Saaras v4](https://docs.sarvam.ai/api/getting-started/pricing.md) on its ₹100 sign-up credit (about 200 minutes); Whisper on Groq's free plan for bulk test runs; [AI4Bharat IndicConformer 600M](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual), MIT, self-hosted | Typed tests use no speech, so 5 hours covers voice work. The default stays whichever engine measures best on our own phone audio. |
+| Language model | Claude Haiku 5.5 on Anthropic's one-time sign-up credit: fast, reliable at calling tools, $0.10 per million tokens in and $0.50 out | A free open model (Groq's free plan) for the swap test; in production, an open model hosted in India | About $0.0004 a turn, so a small credit covers thousands of turns. Free plans cap tokens per day: run the swap test in daily slices. |
+| Speech synthesis | Azure neural voices, free tier: 0.5 million characters a month; Marathi (Aarohi, Manohar), Hindi and Indian English voices | [Sarvam Bulbul v4 Flash](https://docs.sarvam.ai/api/api-guides-tutorials/models/bulbul), ₹2 per 1,000 characters; [AI4Bharat Indic Parler-TTS](https://huggingface.co/ai4bharat/indic-parler-tts), Apache 2.0, self-hosted | About 1,000 characters a call, so the free allowance covers about 500 calls. |
 | Bank knowledge | The organisers' knowledge base, indexed for keyword and meaning search | AU's approved public web pages | Each passage keeps its page link and the date it was fetched. |
 | Core banking | The mock bank data the organisers provide from 10 December | Our own made-up data until then | Same interface either way, so switching is one adapter. |
 | OTP | A mock SMS sender shown on screen | The bank's OTP service |  |
 | Audit log | An append-only PostgreSQL table with a hash chain |  |  |
+| Hosting | The laptop; a free tunnel if judges need a link | A small cloud server | Nothing in the prototype needs a GPU. |
 
 ## How we prove it works
 
@@ -265,7 +266,7 @@ Decided on 8 December: a solo entry, with Marathi as the fourth language. The id
 
 - [x] What does the idea submission ask for? A title, a description, a theme and a pitch deck (PDF or PPTX, up to 50 MB), by 9 December, 11:59 pm IST.
 - [x] Solo or a team? Solo, decided 8 December.
-- [ ] Are hosted AI services allowed, and is there a budget for API credits? Or must everything run on our own machines?
+- [ ] Are hosted AI services allowed? Budget decided 9 December: ₹0 out of pocket, on free tiers and sign-up credits (see Technology options).
 - [ ] May call audio and transcripts leave India, even in a demo? This decides the language model.
 - [ ] The mock bank data and other inputs arrive with the prototype phase on 10 December. Do they include a knowledge base and a phone line?
 - [ ] Is the four-tier list of permitted actions acceptable as it stands?
