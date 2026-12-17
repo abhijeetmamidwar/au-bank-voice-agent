@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# The organisers' inputs: their data, documents and recordings stay out of git
+data/organisers/
+
 # Dependencies and build leftovers
 node_modules/
 __pycache__/
