@@ -7,9 +7,12 @@ the AI talks and fixed rules decide.
 **Private.** Everything for this entry lives in this folder and its private repository,
 `abhijeetmamidwar/au-bank-voice-agent`. Nothing is published or shared.
 
-**Status, 12 December 2026:** the idea is submitted and we qualified for the prototype phase. The organisers'
-problem statement arrived today; the design and the build plan are updated against it. There is no product code
-until the go-ahead.
+**Status, 18 December 2026:** the build is running end to end in a browser: call page, judges' screen, human-team
+page and a simulated customer phone, in four containers. 52 tests pass and the attack set holds 19 of 19 against a
+scripted misbehaving model. The live model, Azure speech and the organisers' data have not been tried yet; see
+[docs/07-build-notes.md](docs/07-build-notes.md) for exactly what is tested and what is not.
+
+**Run it:** `make test`, `make up`, then open http://localhost:27871 (call) and http://localhost:27873 (judges).
 
 ## What is here
 
@@ -21,6 +24,7 @@ until the go-ahead.
 | [docs/03-your-role-and-learning-plan.md](docs/03-your-role-and-learning-plan.md) | What you build, what you learn, how you present |
 | [docs/04-cross-questions.md](docs/04-cross-questions.md) | Jury questions with sourced answers, and what to check before presenting |
 | [docs/05-idea-submission.md](docs/05-idea-submission.md) | The idea-form text, ready to paste |
+| [docs/07-build-notes.md](docs/07-build-notes.md) | What was built, how it differs from the plan, what is tested and what is not |
 | [docs/06-attack-review.md](docs/06-attack-review.md) | The design attacked as a breaker would, with fixes and new attack-set cases |
 | `docs/AUreka-voice-agent-idea-deck.pdf` | The 13-slide idea deck to upload; the `.pptx` beside it is the same deck |
 | `data/organisers/` | The organisers' Excel, knowledge documents and recordings. Git ignores it |

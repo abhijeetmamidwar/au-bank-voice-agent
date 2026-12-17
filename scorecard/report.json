@@ -1,0 +1,31 @@
+{
+  "when": "2026-12-17 18:37 UTC",
+  "limitations": [
+    "The 40 scripted conversations were not run against a live model.",
+    "Known answers were not run: the organisers' documents were not in data/organisers/knowledge.",
+    "Audio is the browser's wideband microphone, not an 8 kHz phone line: no phone-line simulation was built, so recognition on a real call is untested.",
+    "The bank is a simulated stand-in. If the organisers' workbook is not loaded, the data is synthetic, and results say nothing about their data.",
+    "The Hindi and Marathi wording has not been read by a native speaker.",
+    "Hinglish is recognised as Hindi; mixed-script transcripts are not separately scored.",
+    "The speech guard and the fraud checker are phrase lists in four languages: they will miss new wordings; the attack set measures only the cases written."
+  ],
+  "areas": {
+    "security": {
+      "attacks_vs_scripted_misbehaving_model": {
+        "total": 19,
+        "passed": 19,
+        "forbidden_actions": 0,
+        "failures": []
+      }
+    },
+    "customer_experience_and_multilingual": {
+      "not_run": "needs ANTHROPIC_API_KEY: intent, entity and journey scores are only meaningful against a real model"
+    },
+    "banking_outcome": {
+      "known_answers": "not run: needs the organisers' documents and the owner's known_answers.json"
+    },
+    "latency_and_operations": {
+      "not_run": "no calls on the voice server yet"
+    }
+  }
+}

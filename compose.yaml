@@ -1,0 +1,74 @@
+# Four containers, one image. The networks, not only the code, keep the model away from the bank:
+#   llm      holds the provider keys. Can reach the internet and `voice`. Cannot reach the bank, or any database.
+#   bank     the simulated bank. Can reach nothing outside its own network. No published port.
+#   voice    the call page, the speech pipeline, the engine (gate, guard, OTP, audit writer).
+#   console  the judges' screen, the human team's screen, the customer's phone, the operator switches.
+# Published ports: 27871 (call page) and 27873 (console, behind a code; 27872 is taken by the healthassets project on this machine). Nothing else.
+# (The plan named PostgreSQL for the agent's and the bank's tables. The prototype uses a SQLite file for each,
+#  on its own volume; see docs/07-build-notes.md.)
+
+x-common: &common
+  image: aureka:latest
+  restart: unless-stopped
+  env_file: [.env]
+
+services:
+  bank:
+    <<: *common
+    build: .
+    command: uvicorn aureka.bank.service:app --host 0.0.0.0 --port 8000
+    environment:
+      BANK_SERVICE: "1"
+      BANK_DB: /data/bank.db
+      ORGANISERS_WORKBOOK: ${ORGANISERS_WORKBOOK:-}
+    volumes: [bankdata:/data, "./data/organisers:/organisers:ro"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+
+  llm:
+    <<: *common
+    command: uvicorn aureka.llm.service:app --host 0.0.0.0 --port 8000
+    environment:
+      LLM_SERVICE: "1"
+    networks: [llmnet, egress_llm]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+
+  voice:
+    <<: *common
+    command: python -m aureka.voice.server
+    ports: ["27871:8000"]
+    environment:
+      BANK_URL: http://bank:8000
+      LLM_URL: http://llm:8000
+      AUREKA_DATA: /data
+      AUDIT_ANCHOR: /anchor/latest.hash
+      KNOWLEDGE_DIR: /organisers/knowledge
+    volumes: [agentdata:/data, anchor:/anchor, "./data/organisers:/organisers:ro"]
+    depends_on: [bank, llm]
+    networks: [backend, llmnet, ctl, edge]
+
+  console:
+    <<: *common
+    command: uvicorn aureka.console.server:app --host 0.0.0.0 --port 8080
+    ports: ["27873:8080"]
+    environment:
+      CONSOLE_SERVICE: "1"
+      VOICE_CONTROL_URL: http://voice:8001
+    depends_on: [voice]
+    networks: [ctl, edge]
+
+networks:
+  backend: {internal: true}   # voice <-> bank. No route out.
+  llmnet: {internal: true}    # voice <-> llm
+  ctl: {internal: true}       # voice <-> console, the control API
+  egress_llm: {}              # only the llm container, so it can reach the model providers
+  edge: {}                    # voice and console, so their ports can be published
+
+volumes:
+  bankdata: {}
+  agentdata: {}
+  anchor: {}

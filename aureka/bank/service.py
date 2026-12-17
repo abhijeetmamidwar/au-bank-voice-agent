@@ -21,7 +21,7 @@ RPC_METHODS = {
     "find_customer_by_mobile", "accounts", "balance", "transactions", "fixed_deposits", "loans", "credit_cards",
     "debit_cards", "relationship", "due_soon", "recent_block", "block_card", "set_channel", "send_sms",
 }
-ADMIN_METHODS = {"demo_customers", "customer_mobile", "sms_outbox", "write_log", "write_count", "snapshot_state"}
+ADMIN_METHODS = {"demo_customers", "customer_mobile", "sms_outbox", "write_log", "write_count", "snapshot_state", "get_meta"}
 
 
 def create_app(bank: LocalBank | None = None) -> FastAPI:

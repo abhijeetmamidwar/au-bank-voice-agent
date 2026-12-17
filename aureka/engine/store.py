@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS handoffs(
   record TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'OPEN');
 CREATE TABLE IF NOT EXISTS preferences(cif_id TEXT PRIMARY KEY, language TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS counters(name TEXT PRIMARY KEY, value INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS turn_timings(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, call_id TEXT NOT NULL, ts TEXT NOT NULL, stt_ms INTEGER, engine_ms INTEGER,
+  tts_ms INTEGER, reply_delay_ms INTEGER, first_response_ms INTEGER, kind TEXT);
 """
 
 
@@ -94,6 +97,16 @@ class AgentStore:
     def handoffs(self, limit: int = 20) -> list[dict]:
         rows = self.db.execute("SELECT * FROM handoffs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [{**dict(r), "record": json.loads(r["record"])} for r in rows]
+
+    # timings
+    def add_timing(self, call_id: str, stt_ms=None, engine_ms=None, tts_ms=None, reply_delay_ms=None, first_response_ms=None, kind="turn") -> None:
+        with self._lock:
+            self.db.execute("INSERT INTO turn_timings(call_id,ts,stt_ms,engine_ms,tts_ms,reply_delay_ms,first_response_ms,kind) VALUES (?,?,?,?,?,?,?,?)",
+                            (call_id, iso(self.now()), stt_ms, engine_ms, tts_ms, reply_delay_ms, first_response_ms, kind))
+            self.db.commit()
+
+    def timings(self) -> list[dict]:
+        return [dict(r) for r in self.db.execute("SELECT * FROM turn_timings ORDER BY id")]
 
     # counters (the scoreboard)
     def bump(self, name: str, by: int = 1) -> None:

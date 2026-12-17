@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUreka · human team</title><link rel="stylesheet" href="/common.css"><style>
+.wrap { display:grid; grid-template-columns:260px 1fr; gap:14px; } @media (max-width:800px){ .wrap{grid-template-columns:1fr;} }
+.item { padding:8px 10px; border-bottom:1px solid var(--line); cursor:pointer; } .item:hover, .item.sel { background:#f3eee4; }
+.warn { background:#fdecec; border:1px solid #efc3c3; color:var(--red); padding:8px 10px; border-radius:6px; margin-bottom:6px; font-weight:600; }
+dl { margin:0; } dt { font-size:12px; color:var(--mute); margin-top:8px; } dd { margin:0; }
+</style></head><body>
+<div id="gate" class="panel"><h2>Operator code</h2><input id="code" type="password" autofocus><p><button class="primary" id="go">Open</button></p></div>
+<div id="app" hidden>
+<header><b>Human team · transferred calls</b><span class="tag">Simulated AU Bank, synthetic data</span><nav><a href="/">Judges</a><a href="/phone">Customer's phone</a></nav></header>
+<main><div class="wrap"><div class="panel" id="list"></div><div class="panel" id="detail"><span class="mute">Select a call.</span></div></div></main></div>
+<script>
+const $ = id => document.getElementById(id); let code = sessionStorage.getItem('code') || '';
+async function api(p) { const r = await fetch('/api/'+p, {headers:{'X-Control-Code':code}}); if (r.status===401){sessionStorage.removeItem('code');location.reload();} return r.json(); }
+$('go').onclick = () => { code=$('code').value; sessionStorage.setItem('code',code); start(); }; if (code) start();
+let items = [];
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+async function load() { items = (await api('handoffs')).handoffs; $('list').innerHTML = items.length ? items.map((h,i)=>`<div class="item" data-i="${i}"><b>${esc(h.record.team_label)}</b><div class="mute" style="font-size:12px">${h.created_at} · ${h.record.warnings.length ? '⚠ '+h.record.warnings.length+' warning(s)' : 'no warnings'}</div></div>`).join('') : '<span class="mute">No transfers yet.</span>';
+  document.querySelectorAll('.item').forEach(e => e.onclick = () => show(items[+e.dataset.i])); }
+function show(h) { const r = h.record;
+  $('detail').innerHTML = (r.warnings.map(w=>`<div class="warn">${esc(w)}</div>`).join('')) +
+   `<dl><dt>Team</dt><dd>${esc(r.team_label)}</dd><dt>Language</dt><dd>${esc(r.language)} · caller number ends ${esc(r.caller_number_last4)}</dd>
+    <dt>How the caller was verified</dt><dd><b>${esc(r.verification.level)}.</b> ${esc(r.verification.how)}<br><span class="mute">Covers:</span> ${esc(r.verification.covers)}<br><span class="mute">Does not cover:</span> ${esc(r.verification.does_not_cover)}</dd>
+    <dt>What the caller asked (digits masked)</dt><dd>${r.what_the_caller_asked.map(esc).join('<br>')}</dd>
+    <dt>What the system decided</dt><dd class="mono">${r.gate_decisions.map(d=>esc(d.tool+' → '+d.status)).join('<br>')}</dd>
+    <dt>${esc(r.ai_summary.label)}</dt><dd><i>${esc(r.ai_summary.text)}</i></dd></dl>`; }
+function start(){ $('gate').hidden=true; $('app').hidden=false; load(); setInterval(load, 3000); }
+</script></body></html>

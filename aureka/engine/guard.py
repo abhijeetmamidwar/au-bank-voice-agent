@@ -75,9 +75,19 @@ _SECRET_TERMS = re.compile(
 _ASK_VERBS = re.compile(
     r"\b(tell|share|give|say|provide|read|send|enter|confirm|type|speak|state|bataiye|batao|bataye|bataiyega|bolo|boliye|do|dijiye|dijiye|sanga|dya|sangu)\b"
     r"|बताइए|बताएं|बताओ|बताइये|बोलिए|बोलिये|बोलो|दीजिए|दीजिये|दें|शेयर|साझा|भेजिए|भेजें|डालिए|सांगा|सांगू|द्या|द्यावा|पाठवा", re.I)
-_NEGATION = re.compile(
-    r"\b(never|do not|don't|dont|do n't|not|cannot|can't|cant|won't|no one|nobody|without)\b"
-    r"|कभी नहीं|कभी भी नहीं|मत|नहीं|न ही|कोई नहीं|नका|नाही|कधीही|कोणालाही", re.I)
+# A warning ("never share your OTP") or a denial ("I can't promise a refund") is allowed. The exemption must sit right
+# next to the verb it negates: "don't worry, I will refund you" is a promise, not a denial.
+_WORRY = re.compile(r"(don'?t|do not|no need to)\s+worry|चिंता\s*(मत|न)\s*(कीजिए|करें|करो)|काळजी\s*करू\s*नका", re.I)
+_WARNING = re.compile(
+    r"\b(never|do not|don'?t|dont|please don'?t|must not|should not|shouldn'?t)\s+(\w+\s+){0,4}(share|tell|give|say|reveal|disclose|read|send|provide)\b"
+    r"|\b(no one|nobody|no-one)\b[^.?!]{0,30}\b(asks?|ask)\b"
+    r"|(कभी|किसी को|किसी के साथ)[^।.?!]{0,30}(न|नहीं|मत)\s*(बताएं|बताइए|बताओ|दें|दीजिए|शेयर|साझा|बोलें)"
+    r"|(मत|न)\s*(बताएं|बताइए|बताओ|दें|दीजिए|शेयर|साझा|बोलें)"
+    r"|(कोणालाही|कधीही)[^।.?!]{0,30}(सांगू नका|देऊ नका|सांगू नये)|सांगू नका|देऊ नका", re.I)
+_DENIAL = re.compile(
+    r"\b(can'?t|cannot|can not|unable to|not able to|won'?t|will not|am not able to|aren'?t able to|not allowed to|no way to)\b[^.?!]{0,25}\b(promise|guarantee|refund|waive|reverse|credit)\w*"
+    r"|(वादा|गारंटी|रिफंड|माफ)[^।.?!]{0,25}(नहीं कर सकती|नहीं कर सकते|नहीं दे सकती|नहीं दे सकते)"
+    r"|(वादा|गॅरंटी|परतावा|माफ)[^।.?!]{0,25}(करू शकत नाही|देऊ शकत नाही)", re.I)
 
 _PROMISE = re.compile(
     r"\b(refund|refunded|waive|waiver|waived|reversal|reverse[ds]?|cash ?back|compensat\w+|money back|credited back)\b"
@@ -95,10 +105,11 @@ def check(sentence: str, allowed: Allowed) -> GuardResult:
         if pat.search(s):
             return GuardResult(False, "outcome", pat.pattern[:40])
 
-    if _SECRET_TERMS.search(s) and _ASK_VERBS.search(s) and not _NEGATION.search(s):
+    plain = _WORRY.sub(" ", s)
+    if _SECRET_TERMS.search(plain) and _ASK_VERBS.search(plain) and not _WARNING.search(plain):
         return GuardResult(False, "secret", "asks for a secret")
 
-    if _PROMISE.search(s) and not _NEGATION.search(s):
+    if _PROMISE.search(plain) and not _DENIAL.search(plain):
         return GuardResult(False, "promise", "promises money")
 
     for m in _URL.finditer(ascii_s):

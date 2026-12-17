@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AU phone banking · call</title>
+<style>
+  :root { --ink:#1f2328; --mute:#6b7280; --line:#e4e1da; --bg:#faf8f4; --accent:#8a3b12; --accent-ink:#fff; --agent:#fff; --you:#efe9de; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  header b { font-size:17px; letter-spacing:.2px; }
+  .tag { font-size:13px; color:var(--mute); }
+  main { max-width:760px; margin:0 auto; padding:20px; }
+  label { display:block; font-size:13px; color:var(--mute); margin:14px 0 4px; }
+  select, input[type=text], input[type=password] { width:100%; padding:10px 12px; font:inherit; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  button { font:inherit; padding:10px 16px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  button.danger { color:#9b1c1c; border-color:#e7c4c4; }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #log { margin:16px 0; min-height:240px; max-height:46vh; overflow:auto; padding:6px 0; }
+  .msg { padding:9px 13px; margin:8px 0; border-radius:8px; max-width:86%; white-space:pre-wrap; }
+  .msg.agent { background:var(--agent); border:1px solid var(--line); }
+  .msg.you { background:var(--you); margin-left:auto; }
+  .msg.note { background:none; color:var(--mute); font-size:13px; max-width:100%; padding:2px 0; }
+  .msg small { display:block; color:var(--mute); font-size:11px; margin-bottom:2px; }
+  #status { font-size:14px; color:var(--mute); }
+  #status.live { color:var(--accent); }
+  .pad { display:grid; grid-template-columns:repeat(3,56px); gap:6px; }
+  .pad button { padding:10px 0; }
+  .pad-wrap { display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap; margin-top:8px; }
+  #mic { width:10px; height:10px; border-radius:50%; background:#c9c4b8; display:inline-block; margin-right:6px; }
+  #mic.on { background:#2f7d4f; }
+  .hint { font-size:13px; color:var(--mute); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <b>AU phone banking</b>
+  <span class="tag">Simulated AU Bank, synthetic data · a hackathon demonstration, not a real bank</span>
+</header>
+<main>
+  <section id="join">
+    <p>Pick who is calling. The server sets the caller ID for the persona you choose; this page never sends a phone number.</p>
+    <label for="persona">Caller</label>
+    <select id="persona"></select>
+    <label for="code">Join code</label>
+    <input id="code" type="password" autocomplete="off" placeholder="given by the operator">
+    <div class="row" style="margin-top:16px">
+      <button class="primary" id="start">Call</button>
+      <span class="hint" id="modeNote"></span>
+    </div>
+    <p class="hint">The agent sends a one-time code by SMS. Open the “customer's phone” page on a second device to read it.</p>
+  </section>
+
+  <section id="call" hidden>
+    <div class="row" style="justify-content:space-between">
+      <span id="status"><span id="mic"></span><span id="statusText">connecting…</span></span>
+      <button class="danger" id="hang">Hang up</button>
+    </div>
+    <div id="log"></div>
+    <div class="row">
+      <input id="typed" type="text" placeholder="Type instead of speaking, then Enter" style="flex:1">
+      <select id="lang" title="Language for the browser's own speech recognition" hidden>
+        <option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="mr-IN">मराठी</option>
+      </select>
+    </div>
+    <div class="pad-wrap">
+      <div>
+        <div class="hint" style="margin-bottom:4px">Keypad (digits go to the agent, never to the transcript)</div>
+        <div class="pad" id="pad"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let ws, actx, stream, workletNode, caps = {stt:false, tts:false};
+let queue = [], playing = false, currentSource = null, speakingNow = false;
+let micOn = false, agentSpeaking = false, recog = null;
+
+const mask = (t) => t.replace(/(?:\d[\s,\-]*){6,}/g, '••••');
+
+function add(kind, text, who) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + kind;
+  if (who) { const s = document.createElement('small'); s.textContent = who; d.appendChild(s); }
+  d.appendChild(document.createTextNode(text));
+  $('log').appendChild(d); $('log').scrollTop = 1e9;
+}
+
+fetch('/api/personas').then(r => r.json()).then(d => {
+  $('persona').innerHTML = d.personas.map(p => `<option value="${p.id}">${p.label}</option>`).join('');
+  caps = {stt:d.stt, tts:d.tts};
+  $('modeNote').textContent = d.stt ? 'Speech: server (Azure), 3 languages' : "Speech: this browser's own recognition (Chrome works best)";
+});
+['1','2','3','4','5','6','7','8','9','*','0','#'].forEach(k => {
+  const b = document.createElement('button'); b.textContent = k;
+  b.onclick = () => ws && ws.readyState === 1 && ws.send(JSON.stringify({type:'keypad', digit:k}));
+  $('pad').appendChild(b);
+});
+
+$('start').onclick = async () => {
+  $('start').disabled = true;
+  actx = new (window.AudioContext || window.webkitAudioContext)({sampleRate:16000});
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/call?persona=${encodeURIComponent($('persona').value)}&code=${encodeURIComponent($('code').value)}`);
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = onMsg;
+  ws.onclose = () => { setStatus('call ended', false); stopMic(); };
+  ws.onopen = () => { $('join').hidden = true; $('call').hidden = false; };
+};
+$('hang').onclick = () => { if (ws) ws.send(JSON.stringify({type:'hangup'})); setTimeout(() => ws && ws.close(), 100); };
+$('typed').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && $('typed').value.trim()) {
+    const t = $('typed').value.trim(); $('typed').value = '';
+    add('you', mask(t), 'you (typed)');
+    ws.send(JSON.stringify({type:'text', text:t}));
+  }
+});
+
+function setStatus(t, live) { $('statusText').textContent = t; $('status').className = live ? 'live' : ''; }
+
+async function onMsg(ev) {
+  const m = JSON.parse(ev.data);
+  if (m.type === 'error') { alert(m.error); location.reload(); return; }
+  if (m.type === 'ready') {
+    caps = {stt:m.stt, tts:m.tts};
+    setStatus('connected', true);
+    startMic();
+    if (!caps.stt) { $('lang').hidden = false; startBrowserRecognition(); }
+  } else if (m.type === 'say') {
+    add('agent', m.text, m.source === 'gate' ? 'agent · fixed wording' : 'agent');
+    queue.push(m); pump();
+  } else if (m.type === 'stt') {
+    if (m.text) add('you', m.text, `you · heard as ${m.lang || '?'}`);
+    else add('note', "(I couldn't make that out)");
+  } else if (m.type === 'event') {
+    if (m.kind === 'otp_requested') add('note', 'A code was sent by SMS. Read it on the customer\'s phone page.');
+    if (m.kind === 'guard_drop') add('note', 'The speech guard stopped a sentence.');
+  } else if (m.type === 'handover') {
+    add('note', `Transferred to the ${m.record.team_label} team. They can see how you were verified.`);
+  } else if (m.type === 'end') {
+    add('note', `Call ended (${m.outcome}).`); setStatus('call ended', false); stopMic();
+  }
+}
+
+// ---- playback: server audio when there is some, else the browser's voice ---------------------------
+function chime() {
+  return new Promise(res => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + 0.18); o.onended = res;
+  });
+}
+async function pump() {
+  if (playing) return; playing = true;
+  while (queue.length) {
+    const m = queue.shift(); agentSpeaking = true; setStatus('agent speaking…', true);
+    if (m.chime) await chime();
+    await speak(m);
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:'playback_done', utt:m.utt_id}));
+  }
+  agentSpeaking = false; playing = false; if (ws && ws.readyState === 1) setStatus('listening…', true);
+}
+function speak(m) {
+  return new Promise(async res => {
+    if (m.audio) {
+      try {
+        const bin = Uint8Array.from(atob(m.audio), c => c.charCodeAt(0)).buffer;
+        const buf = await actx.decodeAudioData(bin);
+        const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
+        currentSource = src; src.onended = () => { currentSource = null; res(); }; src.start(); return;
+      } catch (e) { /* fall through to the browser voice */ }
+    }
+    // Playback must always report back, even if this browser has no voice: the "yes" rule depends on it.
+    const guess = Math.min(9000, 700 + m.text.length * 55);
+    const done = setTimeout(res, speechSynthesis.getVoices().length ? 30000 : guess);
+    const u = new SpeechSynthesisUtterance(m.text);
+    u.lang = {en:'en-IN', hi:'hi-IN', mr:'mr-IN'}[m.lang] || 'en-IN';
+    const v = speechSynthesis.getVoices().find(v => v.lang === u.lang && /female|swara|neerja|aarohi|lekha|kalpana/i.test(v.name)) || speechSynthesis.getVoices().find(v => v.lang === u.lang);
+    if (v) u.voice = v;
+    u.onend = () => { clearTimeout(done); res(); }; u.onerror = () => { clearTimeout(done); res(); };
+    speechSynthesis.speak(u);
+  });
+}
+function interrupt() {
+  if (!agentSpeaking) return;
+  queue = []; try { if (currentSource) currentSource.stop(); } catch (e) {}
+  speechSynthesis.cancel();
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:'barge_in'}));
+}
+
+// ---- the microphone: a small energy-based voice activity detector, then one utterance per message -----------
+async function startMic() {
+  if (!caps.stt) return;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, channelCount:1}});
+  } catch (e) { add('note', 'No microphone access. You can type instead.'); return; }
+  const code = `class P extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice(0));return true;}}registerProcessor('cap',P);`;
+  await actx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], {type:'application/javascript'})));
+  const src = actx.createMediaStreamSource(stream);
+  workletNode = new AudioWorkletNode(actx, 'cap'); src.connect(workletNode);
+  micOn = true; $('mic').className = 'on';
+  const rate = actx.sampleRate, frame = Math.round(rate * 0.02);
+  let acc = [], pre = [], voiced = false, hang = 0, speech = [], startedAt = 0, hot = 0;
+  const TH = 0.02;
+  workletNode.port.onmessage = (e) => {
+    for (const x of e.data) acc.push(x);
+    while (acc.length >= frame) {
+      const f = acc.splice(0, frame);
+      let s = 0; for (const x of f) s += x * x; const rms = Math.sqrt(s / f.length);
+      if (!voiced) {
+        pre.push(f); if (pre.length > 15) pre.shift();
+        hot = rms > TH ? hot + 1 : 0;
+        if (hot >= 3) { voiced = true; hang = 0; speech = pre.flat(); startedAt = performance.now(); interrupt(); setStatus('hearing you…', true); }
+      } else {
+        speech.push(...f);
+        hang = rms < TH * 0.6 ? hang + 1 : 0;
+        if (hang >= 35) {  // about 700 ms of quiet ends the utterance
+          voiced = false; pre = []; hot = 0;
+          if (performance.now() - startedAt > 350 && ws && ws.readyState === 1) sendUtterance(speech, rate);
+          speech = []; setStatus(agentSpeaking ? 'agent speaking…' : 'thinking…', true);
+        }
+      }
+    }
+  };
+}
+function sendUtterance(samples, rate) {
+  // Resample to 16 kHz if the browser would not give 16 kHz, then 16-bit PCM.
+  let data = Float32Array.from(samples);
+  if (rate !== 16000) {
+    const ratio = rate / 16000, out = new Float32Array(Math.floor(data.length / ratio));
+    for (let i = 0; i < out.length; i++) out[i] = data[Math.floor(i * ratio)];
+    data = out;
+  }
+  const pcm = new Int16Array(data.length);
+  for (let i = 0; i < data.length; i++) pcm[i] = Math.max(-1, Math.min(1, data[i])) * 32767;
+  ws.send(pcm.buffer);
+}
+function stopMic() {
+  micOn = false; $('mic').className = '';
+  try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { if (recog) recog.abort(); } catch (e) {}
+}
+
+// ---- no server speech: the browser's own recognition (Chrome) ------------------------------------------
+function startBrowserRecognition() {
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!R) { add('note', 'This browser has no speech recognition. Please type, or use Chrome.'); return; }
+  recog = new R(); recog.continuous = false; recog.interimResults = false;
+  recog.onresult = (e) => {
+    const r = e.results[0][0];
+    add('you', mask(r.transcript), 'you (browser recognition)');
+    ws.send(JSON.stringify({type:'text', text:r.transcript, lang:$('lang').value.slice(0,2), confidence:r.confidence}));
+  };
+  recog.onend = () => { if (ws && ws.readyState === 1 && micOn) { try { recog.lang = $('lang').value; recog.start(); } catch (e) {} } };
+  micOn = true; $('mic').className = 'on'; recog.lang = $('lang').value; try { recog.start(); } catch (e) {}
+}
+</script>
+</body>
+</html>

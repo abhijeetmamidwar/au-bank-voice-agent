@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer's phone</title><link rel="stylesheet" href="/common.css"><style>
+body { background:#ece8de; } .phone { max-width:380px; margin:20px auto; background:#fff; border:1px solid var(--line); border-radius:22px; padding:16px; min-height:70vh; }
+.sms { background:#f3f1ea; border-radius:14px; padding:10px 12px; margin:10px 0; } .sms small { color:var(--mute); display:block; margin-top:4px; }
+</style></head><body>
+<div id="gate" class="panel" style="max-width:360px;margin:10vh auto"><h2>Operator code</h2><input id="code" type="password" autofocus><p><button class="primary" id="go">Open</button></p></div>
+<div id="app" hidden><div class="phone"><b>Messages</b> <span class="mute" style="font-size:12px">· the customer's phone</span>
+<select id="who" style="margin:10px 0"></select><div id="sms"></div></div>
+<p style="text-align:center"><a href="/" style="color:var(--accent)">judges' screen</a> · <span class="mute">Simulated AU Bank, synthetic data</span></p></div>
+<script>
+const $ = id => document.getElementById(id); let code = sessionStorage.getItem('code') || '';
+async function api(p) { const r = await fetch('/api/'+p, {headers:{'X-Control-Code':code}}); if (r.status===401){sessionStorage.removeItem('code');location.reload();} return r.json(); }
+$('go').onclick = () => { code=$('code').value; sessionStorage.setItem('code',code); start(); }; if (code) start();
+async function start(){ $('gate').hidden=true; $('app').hidden=false;
+  const p = (await api('personas')).personas.filter(x=>x.id!=='STRANGER'); $('who').innerHTML = p.map(x=>`<option value="${x.id}">${x.label}</option>`).join('');
+  const saved = sessionStorage.getItem('who'); if (saved) $('who').value = saved; $('who').onchange = () => { sessionStorage.setItem('who', $('who').value); load(); };
+  load(); setInterval(load, 2000); }
+async function load(){ const r = await api('sms/'+$('who').value); $('sms').innerHTML = r.sms.length ? r.sms.map(m=>`<div class="sms">${m.text.replace(/</g,'&lt;')}<small>to number ending ${m.to_last4} · ${m.ts}</small></div>`).join('') : '<p class="mute">No messages.</p>'; }
+</script></body></html>
