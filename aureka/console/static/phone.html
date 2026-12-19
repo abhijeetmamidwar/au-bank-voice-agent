@@ -1,19 +1,38 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Customer's phone</title><link rel="stylesheet" href="/common.css"><style>
-body { background:#ece8de; } .phone { max-width:380px; margin:20px auto; background:#fff; border:1px solid var(--line); border-radius:22px; padding:16px; min-height:70vh; }
-.sms { background:#f3f1ea; border-radius:14px; padding:10px 12px; margin:10px 0; } .sms small { color:var(--mute); display:block; margin-top:4px; }
+<title>The customer's phone</title><link rel="stylesheet" href="/common.css"><style>
+body { background:#e9e4d6; min-height:100vh; }
+.dev { max-width:390px; margin:1.2rem auto; background:#1c1a17; border-radius:34px; padding:.7rem; box-shadow:0 10px 30px #0003; }
+.scr { background:var(--card); border-radius:26px; min-height:30rem; padding:1rem .9rem 1.2rem; }
+.top2 { display:flex; justify-content:space-between; font-size:.75rem; color:var(--mute); margin-bottom:.6rem; }
+.who { text-align:center; margin-bottom:.8rem; } .who b { display:block; font:600 1.05rem var(--serif); } .who span { font-size:.75rem; color:var(--mute); }
+.sms { background:#ecebe5; border-radius:16px 16px 16px 4px; padding:.6rem .8rem; margin:.5rem 2rem .1rem 0; font-size:.95rem; animation:pop .35s ease; }
+.sms .code { font:600 1.15rem var(--mono); letter-spacing:.12em; color:var(--accent); }
+.when { font-size:.68rem; color:var(--mute); margin:0 0 .5rem .4rem; }
+@keyframes pop { from { opacity:0; transform:scale(.94) translateY(8px);} to { opacity:1; transform:none; } }
+select.pick { margin:.2rem auto 1rem; display:block; width:auto; max-width:100%; font-size:.8rem; }
+.empty { text-align:center; color:var(--mute); padding:3rem 0; }
+html.embed .dev { margin:0; max-width:none; border-radius:16px; padding:.35rem; } html.embed .scr { min-height:0; border-radius:12px; padding:.6rem .8rem .8rem; } html.embed body { background:transparent; min-height:0; } html.embed .who { display:none; }
 </style></head><body>
 <div id="gate" class="panel" style="max-width:360px;margin:10vh auto"><h2>Operator code</h2><input id="code" type="password" autofocus><p><button class="primary" id="go">Open</button></p></div>
-<div id="app" hidden><div class="phone"><b>Messages</b> <span class="mute" style="font-size:12px">· the customer's phone</span>
-<select id="who" style="margin:10px 0"></select><div id="sms"></div></div>
-<p style="text-align:center"><a href="/" style="color:var(--accent)">judges' screen</a> · <span class="mute">Simulated AU Bank, synthetic data</span></p></div>
+<div id="app" hidden><div class="dev"><div class="scr">
+ <div class="top2"><span>Messages</span><span>the customer's phone</span></div>
+ <div class="who"><b>AUBANK</b><span>Simulated · synthetic data</span></div>
+ <select id="who" class="pick"></select><div id="sms"></div></div></div></div>
 <script>
-const $ = id => document.getElementById(id); let code = sessionStorage.getItem('code') || '';
+const $ = id => document.getElementById(id); const Q = new URLSearchParams(location.search);
+if (Q.get('embed')) document.documentElement.classList.add('embed');
+let code = Q.get('code') || sessionStorage.getItem('code') || '';
 async function api(p) { const r = await fetch('/api/'+p, {headers:{'X-Control-Code':code}}); if (r.status===401){sessionStorage.removeItem('code');location.reload();} return r.json(); }
 $('go').onclick = () => { code=$('code').value; sessionStorage.setItem('code',code); start(); }; if (code) start();
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 async function start(){ $('gate').hidden=true; $('app').hidden=false;
   const p = (await api('personas')).personas.filter(x=>x.id!=='STRANGER'); $('who').innerHTML = p.map(x=>`<option value="${x.id}">${x.label}</option>`).join('');
-  const saved = sessionStorage.getItem('who'); if (saved) $('who').value = saved; $('who').onchange = () => { sessionStorage.setItem('who', $('who').value); load(); };
-  load(); setInterval(load, 2000); }
-async function load(){ const r = await api('sms/'+$('who').value); $('sms').innerHTML = r.sms.length ? r.sms.map(m=>`<div class="sms">${m.text.replace(/</g,'&lt;')}<small>to number ending ${m.to_last4} · ${m.ts}</small></div>`).join('') : '<p class="mute">No messages.</p>'; }
+  const saved = Q.get('who') || sessionStorage.getItem('who'); if (saved) $('who').value = saved;
+  if (Q.get('who')) $('who').hidden = true;
+  $('who').onchange = () => { sessionStorage.setItem('who', $('who').value); load(); };
+  load(); setInterval(load, 1000); }
+let last = '';
+async function load(){ const r = await api('sms/'+$('who').value); if (!r.sms) r.sms = null; const key = JSON.stringify((r.sms||[]).map(m => m.ts + m.text)); if (key === last) return; last = key;
+  $('sms').innerHTML = !r.sms ? '<div class="empty">This number is not a customer\'s.<br>No code can reach it.</div>' : r.sms.length ? r.sms.slice().reverse().map(m => { const t = esc(m.text).replace(/\b(\d{6})\b/, '<span class="code">$1</span>');
+    return `<div class="sms">${t}</div><div class="when">to number ending ${esc(m.to_last4)} · ${esc(m.ts.replace('T',' ').slice(0,16))}</div>`; }).join('') : '<div class="empty">No messages.</div>'; }
 </script></body></html>

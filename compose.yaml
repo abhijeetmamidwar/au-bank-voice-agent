@@ -40,7 +40,7 @@ services:
   voice:
     <<: *common
     command: python -m aureka.voice.server
-    ports: ["27871:8000"]
+    ports: ["${HOST_CALL_PORT:-27871}:8000"]
     environment:
       BANK_URL: http://bank:8000
       LLM_URL: http://llm:8000
@@ -54,7 +54,7 @@ services:
   console:
     <<: *common
     command: uvicorn aureka.console.server:app --host 0.0.0.0 --port 8080
-    ports: ["27873:8080"]
+    ports: ["${HOST_CONSOLE_PORT:-27873}:8080"]
     environment:
       CONSOLE_SERVICE: "1"
       VOICE_CONTROL_URL: http://voice:8001

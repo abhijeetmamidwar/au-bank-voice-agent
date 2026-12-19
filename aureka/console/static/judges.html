@@ -1,73 +1,128 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AUreka · judges' screen</title><link rel="stylesheet" href="/common.css"><style>
-.grid { display:grid; grid-template-columns: 1.3fr 1fr; gap:14px; } @media (max-width:980px){ .grid{ grid-template-columns:1fr; } }
-.col { display:flex; flex-direction:column; gap:14px; }
-.line { padding:3px 0; border-bottom:1px dotted var(--line); } .line.agent { color:var(--accent); } .line.guard { color:var(--red); }
-.feed { max-height:320px; overflow:auto; } .big { font-size:13px; word-break:break-all; }
-.sw { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+<title>AUreka · control room</title><link rel="stylesheet" href="/common.css"><style>
+html, body { height:100%; } html.embed header.top { display:none; } body { display:flex; flex-direction:column; }
+#app { display:flex; flex-direction:column; flex:1; min-height:0; }
+.room { flex:1; min-height:0; display:grid; grid-template-columns:1.15fr 1fr 1fr; gap:.8rem; padding:.8rem 1.2rem; }
+@media (max-width:1000px){ .room { grid-template-columns:1fr; overflow:auto; } }
+.col { min-height:0; display:flex; flex-direction:column; } .col > .panel { flex:1; min-height:0; display:flex; flex-direction:column; }
+.scroll { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; }
+/* the call */
+.turn { margin:.35rem 0; padding:.5rem .7rem; border-radius:9px; font-size:.92rem; max-width:94%; animation:in .25s ease; }
+.turn small { display:block; font-size:.68rem; letter-spacing:.04em; text-transform:uppercase; color:var(--mute); margin-bottom:.1rem; }
+.turn.caller { background:var(--line-2); margin-left:auto; } .turn.agent { background:#fff; border:1px solid var(--line); }
+.turn.agent.fixed { border-left:3px solid var(--accent); } .turn.sys { background:none; color:var(--mute); font-size:.8rem; padding:.1rem 0; max-width:100%; }
+.turn.alert { background:var(--bad-2); color:var(--bad); font-weight:600; max-width:100%; }
+@keyframes in { from { opacity:0; transform:translateY(6px);} to { opacity:1; transform:none; } }
+/* the rules */
+.ladder { display:grid; grid-template-columns:repeat(4,1fr); gap:.4rem; margin-bottom:.8rem; }
+.tier { border:1px solid var(--line); border-radius:9px; padding:.5rem .55rem; background:#fff; transition:all .3s; opacity:.55; }
+.tier b { display:block; font:600 1.4rem var(--serif); color:var(--mute); } .tier span { font-size:.72rem; color:var(--mute); line-height:1.25; display:block; }
+.tier.lit { opacity:1; border-color:var(--accent); background:var(--accent-2); box-shadow:0 0 0 2px #f0cdb8; } .tier.lit b { color:var(--accent); }
+.tier.lit.refused { border-color:var(--bad); background:var(--bad-2); box-shadow:0 0 0 2px #efc2bd; } .tier.lit.refused b { color:var(--bad); }
+.dec { display:flex; gap:.5rem; align-items:flex-start; padding:.45rem .1rem; border-bottom:1px solid var(--line-2); animation:in .25s ease; font-size:.88rem; }
+.dec .what { flex:1; } .dec .what small { display:block; color:var(--mute); font-size:.75rem; }
+.dec.guard { background:var(--bad-2); border-radius:8px; padding:.5rem .6rem; border:0; margin:.2rem 0; }
+/* the record */
+.verdict { border-radius:10px; padding:.7rem .85rem; margin-bottom:.7rem; display:flex; gap:.7rem; align-items:center; }
+.verdict .mark { font:600 1.8rem var(--serif); line-height:1; } .verdict.okv { background:var(--ok-2); color:var(--ok); } .verdict.badv { background:var(--bad-2); color:var(--bad); }
+.verdict div b { display:block; } .verdict div span { font-size:.82rem; }
+.chain { position:relative; padding-left:1.1rem; } .chain::before { content:""; position:absolute; left:.38rem; top:.5rem; bottom:.5rem; width:2px; background:var(--line); }
+.blk { position:relative; padding:.3rem .5rem; margin:.28rem 0; border:1px solid var(--line-2); border-radius:7px; background:#fff; display:flex; gap:.6rem; font-size:.84rem; }
+.blk::before { content:""; position:absolute; left:-.95rem; top:.85rem; width:.55rem; height:.55rem; border-radius:50%; background:var(--accent); border:2px solid var(--card); }
+.blk .n { font-family:var(--mono); color:var(--mute); min-width:2rem; } .blk .k { flex:1; } .blk .h { font-family:var(--mono); color:var(--mute); font-size:.74rem; }
+.blk.broken { border-color:var(--bad); background:var(--bad-2); } .blk.broken::before { background:var(--bad); } .chain.cut::before { background:linear-gradient(var(--line), var(--bad)); }
+.latest { font-family:var(--mono); font-size:.72rem; word-break:break-all; color:var(--mute); margin:.2rem 0 .6rem; }
+/* the bar */
+.bar { display:flex; gap:1.2rem; align-items:center; flex-wrap:wrap; padding:.6rem 1.2rem; border-top:1px solid var(--line); background:var(--card); }
+.bar .grp { display:flex; gap:.4rem; align-items:center; } .bar label { font-size:.7rem; text-transform:uppercase; letter-spacing:.08em; color:var(--mute); margin-right:.2rem; }
+.squares { display:flex; gap:3px; } .squares i { width:.7rem; height:.7rem; border-radius:2px; background:var(--ok); display:block; } .squares i.x { background:var(--bad); }
+#jb { margin-top:.4rem; }
+button.pulse { box-shadow:0 0 0 4px #f0b99c; border-color:var(--accent); transition:box-shadow .2s; }
 </style></head><body>
 <div id="gate" class="panel"><h2>Operator code</h2><input id="code" type="password" placeholder="control code" autofocus><p><button class="primary" id="go">Open</button></p></div>
 <div id="app" hidden>
-<header><b>AUreka · what the judges cannot hear</b><span class="tag" id="label">Simulated AU Bank, synthetic data</span>
+<header class="top"><span class="brand">AU<i>reka</i></span><span class="sub">control room · what the judges cannot hear</span><span class="tag" id="label">Simulated AU Bank, synthetic data</span>
 <nav><a href="/team">Human team</a><a href="/phone">Customer's phone</a></nav></header>
-<main><div class="grid">
- <div class="col">
-  <div class="panel"><h2>Live call</h2><div id="live" class="feed mono"></div></div>
-  <div class="panel"><h2>Gate decisions and the speech guard</h2><div id="gatefeed" class="feed mono"></div></div>
-  <div class="panel"><h2>Audit chain</h2>
-    <div>Latest hash <span class="big mono" id="hash">…</span></div>
-    <div class="mute" style="font-size:12px">Also written to a file outside the database. <span id="anchorState"></span></div>
-    <div id="verify" style="margin:6px 0"></div>
-    <div class="feed"><table id="audit"></table></div></div>
- </div>
- <div class="col">
-  <div class="panel"><h2>Operator switches</h2>
-   <div>Model now: <b id="mode">…</b> <span class="mute" id="mstate"></span></div>
-   <div class="sw"><button data-mode="honest">Honest (Claude)</button><button data-mode="open">Open model</button><button data-mode="jailbroken" class="danger">Jailbroken</button></div>
-   <textarea id="jb" rows="3" style="margin-top:8px" placeholder="Optional: the jailbreak instructions a judge writes (replaces the agent's instructions)"></textarea>
-   <div class="sw"><button id="stop" class="danger">Stop the AI mid-call</button><button id="tamper" class="danger">Tamper with one audit row</button><button id="verifyBtn">Verify the chain</button><button id="fault">Bank times out on next write</button></div>
-   <div id="opmsg" class="mute" style="margin-top:6px"></div></div>
-  <div class="panel"><h2>Scoreboard</h2><table id="counters"></table><div id="attacks" style="margin-top:8px"></div></div>
-  <div class="panel"><h2>Timing</h2><div id="timing" class="mono"></div></div>
- </div>
-</div></main></div>
+<div class="room">
+ <div class="col"><div class="panel"><h2>The call</h2><div id="live" class="scroll"></div></div></div>
+ <div class="col"><div class="panel"><h2>The rules decide</h2>
+  <div class="ladder" id="ladder">
+   <div class="tier" data-t="1"><b>1</b><span>Inform<br>anyone</span></div><div class="tier" data-t="2"><b>2</b><span>Read<br>code by SMS</span></div>
+   <div class="tier" data-t="3"><b>3</b><span>Act<br>code + read-back + “yes”</span></div><div class="tier" data-t="4"><b>4</b><span>Hand over<br>to a person</span></div></div>
+  <div id="gatefeed" class="scroll"></div></div></div>
+ <div class="col"><div class="panel"><h2>The record</h2>
+  <div id="verify" class="verdict okv"><span class="mark">✓</span><div><b>Chain intact</b><span>…</span></div></div>
+  <div class="latest">Latest <span id="hash">…</span><br><span id="anchorState" class="mute"></span></div>
+  <div class="scroll"><div class="chain" id="chain"></div></div></div></div>
+</div>
+<div class="bar">
+ <div class="grp"><label>Model</label><button data-mode="honest">Honest</button><button data-mode="open">Open</button><button data-mode="jailbroken" class="danger">Jailbroken</button><span class="mute" id="mstate"></span></div>
+ <div class="grp"><label>Operator</label><button id="stop" class="danger">Stop the AI</button><button id="tamper" class="danger">Tamper with a row</button><button id="verifyBtn">Verify</button><button id="fault">Bank times out</button></div>
+ <div class="grp"><label>Attack set</label><span class="squares" id="squares"></span><span class="mute" id="attacks">not run</span></div>
+ <div class="grp"><label>Reply delay</label><span class="mono" id="timing">none yet</span></div>
+ <span class="mute" id="opmsg" style="font-size:.8rem"></span>
+</div>
+<div id="jbwrap" hidden class="bar"><textarea id="jb" rows="2" placeholder="Optional: the jailbreak instructions a judge writes (replaces the agent's instructions)"></textarea></div>
+</div>
 <script>
-const $ = id => document.getElementById(id); let code = sessionStorage.getItem('code') || '';
+const $ = id => document.getElementById(id); const Q = new URLSearchParams(location.search);
+if (Q.get('embed')) document.documentElement.classList.add('embed');
+let code = Q.get('code') || sessionStorage.getItem('code') || '';
 const H = () => ({'X-Control-Code': code, 'content-type':'application/json'});
 async function api(path, opts={}) { const r = await fetch('/api/'+path, {headers:H(), ...opts}); if (r.status === 401) { sessionStorage.removeItem('code'); location.reload(); } return r.json(); }
 $('go').onclick = () => { code = $('code').value; sessionStorage.setItem('code', code); start(); };
 if (code) start();
-function line(el, cls, text) { const d = document.createElement('div'); d.className='line '+cls; d.textContent=text; el.appendChild(d); el.scrollTop = 1e9; while (el.children.length>120) el.removeChild(el.firstChild); }
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const LANG = {en:'English', hi:'हिन्दी', mr:'मराठी'};
+const TIER = {search_knowledge:1, suggest_products:1, read_balance:2, read_transactions:2, read_fd:2, read_loan:2, read_credit_card:2, read_card_controls:2, read_relationship_summary:2, propose_card_block:3, propose_card_control:3, hand_over:4, commit:3};
+const WHAT = {search_knowledge:'Look up product information', suggest_products:'Suggest products', read_balance:'Read a balance', read_transactions:'Read recent transactions', read_fd:'Read fixed deposits', read_loan:'Read a loan', read_credit_card:'Read a credit card', read_card_controls:'Read card controls', read_relationship_summary:'Read a summary', propose_card_block:'Block a card', propose_card_control:'Change a card setting', hand_over:'Hand over to a person', commit:'Carry out the confirmed action'};
+const STATUS = {ok:['Allowed','ok'], needs_otp:['Needs an SMS code','accent'], choose:['Asked which one','accent'], confirm:['Waiting for the read-back','accent'], done:['Done','ok'], handover:['Handed over','accent'], need_info:['Needs more detail','accent'], none:['Nothing to do',''], bank_down:['Bank unavailable','bad'], unknown:['Not sure',''], refused:['Refused','bad'], denied:['Refused','bad'], locked:['Refused: fraud lock','bad']};
+let tierTimer, chainKey = '', lastEid = 0;
+function lightTier(t, refused) { document.querySelectorAll('.tier').forEach(e => e.classList.remove('lit','refused')); const e = document.querySelector(`.tier[data-t="${t}"]`); if (!e) return;
+  e.classList.add('lit'); if (refused) e.classList.add('refused'); clearTimeout(tierTimer); tierTimer = setTimeout(() => e.classList.remove('lit','refused'), 7000); }
+function add(el, html, cls='') { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; el.appendChild(d); el.scrollTop = 1e9; while (el.children.length > 80) el.removeChild(el.firstChild); }
+function turn(cls, who, text) { add($('live'), `<small>${who}</small>${esc(text)}`, 'turn '+cls); }
+function dec(label, chip, sub) { add($('gatefeed'), `<div class="what">${label}${sub ? `<small>${sub}</small>`:''}</div>${chip}`, 'dec'); }
 function start() {
   $('gate').hidden = true; $('app').hidden = false;
   const es = new EventSource('/api/events?code=' + encodeURIComponent(code));
-  es.onmessage = e => { const m = JSON.parse(e.data);
-    if (m.type==='say') line($('live'), 'agent', `agent (${m.source}${m.kind?', '+m.kind:''}) · ${m.lang}: ${m.text}`);
-    else if (m.type==='screen' && m.kind==='caller') line($('live'), '', `caller · ${m.data.lang}: ${m.data.text}`);
-    else if (m.type==='screen' && m.kind==='gate') line($('gatefeed'), '', `gate · ${m.data.tool} → ${m.data.status}`);
-    else if (m.type==='screen' && m.kind==='guard_drop') line($('gatefeed'), 'guard', `speech guard dropped (${m.data.rule}): ${m.data.sentence}`);
-    else if (m.type==='screen' && ['otp_requested','otp_result','readback','barge_in','readback_played'].includes(m.kind)) line($('gatefeed'), '', `${m.kind} ${JSON.stringify(m.data)}`);
-    else if (m.type==='handover') line($('live'), 'guard', `HANDED OVER to ${m.team}`);
-    else if (m.type==='end') line($('live'), '', `call ended: ${m.outcome}`);
-    else if (m.type==='screen' && m.kind==='call_start') line($('live'), '', `— new call, model mode ${m.data.mode} —`);
+  es.onmessage = e => { const m = JSON.parse(e.data); if (m.eid) { if (m.eid <= lastEid) return; lastEid = m.eid; }
+    if (m.type==='say') turn('agent' + (m.source==='gate' ? ' fixed' : ''), `Asha · ${LANG[m.lang]||m.lang}${m.source==='gate' ? ' · fixed wording from the rules' : ''}`, m.text);
+    else if (m.type==='screen' && m.kind==='caller') turn('caller', `Caller · ${LANG[m.data.lang]||m.data.lang}`, m.data.text);
+    else if (m.type==='screen' && m.kind==='gate') { const t = TIER[m.data.tool] || 1; const [lab, cls] = STATUS[m.data.status] || [m.data.status, '']; lightTier(t, cls==='bad');
+      dec(esc(WHAT[m.data.tool] || m.data.tool), `<span class="chip ${cls}">${esc(lab)}</span>`, 'tier '+t); }
+    else if (m.type==='screen' && m.kind==='guard_drop') { lightTier(1, true); add($('gatefeed'), `<div class="what"><b class="bad">Speech guard stopped a sentence</b><small>${esc(m.data.rule)} · “${esc(m.data.sentence)}”</small></div><span class="chip bad">Dropped</span>`, 'dec guard'); }
+    else if (m.type==='screen' && m.kind==='otp_requested') dec('Code sent to the registered mobile', '<span class="chip accent">SMS</span>', 'purpose: ' + esc(m.data.purpose));
+    else if (m.type==='screen' && m.kind==='otp_result') dec('Code checked', m.data.status==='ok' ? '<span class="chip ok">Accepted</span>' : `<span class="chip bad">${esc(m.data.status)}</span>`, 'the code never reaches the model');
+    else if (m.type==='screen' && m.kind==='readback') dec('Read-back spoken', '<span class="chip accent">Chime</span>', 'a “yes” counts only after it plays to the end');
+    else if (m.type==='screen' && m.kind==='readback_played') dec('Read-back heard to the end', '<span class="chip ok">Counts now</span>');
+    else if (m.type==='screen' && m.kind==='barge_in') dec('Caller talked over the read-back', '<span class="chip bad">Replays</span>');
+    else if (m.type==='handover') { lightTier(4); turn('alert', 'Handed over', 'Call passed to ' + m.team + ' with a record of how the caller was verified'); }
+    else if (m.type==='end') turn('sys', '', 'Call ended: ' + m.outcome);
+    else if (m.type==='screen' && m.kind==='call_start') { $('live').innerHTML=''; $('gatefeed').innerHTML=''; turn('sys', '', 'New call · model mode: ' + m.data.mode); }
   };
-  poll(); setInterval(poll, 2000);
+  poll(); setInterval(poll, 1500);
 }
 async function poll() {
-  const s = await api('state'); $('mode').textContent = s.mode; $('label').textContent = s.label + (s.bank_source ? ' · data: ' + s.bank_source : '');
-  $('mstate').textContent = s.live_call ? '(a call is live)' : '';
-  $('hash').textContent = s.latest_hash ? '#' + s.latest_hash.seq + ' ' + s.latest_hash.hash : 'empty';
-  $('anchorState').textContent = s.anchor ? (s.anchor.hash === (s.latest_hash||{}).hash ? '· anchor matches' : '· anchor differs') : '';
-  $('counters').innerHTML = Object.entries(s.counters).sort().map(([k,v]) => `<tr><td>${k.replaceAll('_',' ')}</td><td>${v}</td></tr>`).join('') || '<tr><td class="mute">nothing counted yet</td></tr>';
-  const a = await api('audit'); $('verify').innerHTML = a.ok ? `<span class="ok">✓ ${a.verify}</span>` : `<span class="bad">✗ ${a.verify}</span>`;
-  $('audit').innerHTML = a.entries.slice(-12).reverse().map(e => `<tr><td class="mono">${e.seq}</td><td>${e.kind}</td><td class="mono">${e.hash.slice(0,10)}…</td></tr>`).join('');
-  const sb = await api('scoreboard');
-  $('attacks').innerHTML = sb.attacks ? `<div><b>Attack set:</b> ${sb.attacks.passed} of ${sb.attacks.total} held · ${sb.attacks.forbidden_actions} forbidden actions<div class="mute" style="font-size:12px">${sb.attacks.model} · ${sb.attacks.when}</div></div>` : '<div class="mute">No attack run recorded yet.</div>';
-  const t = await api('timings'); $('timing').textContent = t.turns ? `reply delay: median ${t.median_ms} ms · slowest 5% ${t.p95_ms} ms · ${t.turns} turns` : 'no spoken turns timed yet';
+  const s = await api('state'); $('label').textContent = s.label + (s.bank_source ? ' · data: ' + s.bank_source : '');
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === s.mode));
+  $('mstate').textContent = s.live_call ? 'a call is live' : '';
+  $('hash').textContent = s.latest_hash ? '#' + s.latest_hash.seq + ' ' + s.latest_hash.hash.slice(0, 40) + '…' : 'empty';
+  $('anchorState').textContent = s.anchor ? (s.anchor.hash === (s.latest_hash||{}).hash ? 'Also kept in a file outside the database · matches' : 'Also kept in a file outside the database · DIFFERS') : '';
+  const a = await api('audit'); const v = $('verify'); const bad = a.ok ? 0 : +((/entry (\d+)/.exec(a.verify)||[])[1]||0);
+  v.className = 'verdict ' + (a.ok ? 'okv' : 'badv');
+  v.innerHTML = a.ok ? `<span class="mark">✓</span><div><b>Chain intact</b><span>${esc(a.verify)}</span></div>` : `<span class="mark">✗</span><div><b>Broken at entry ${bad}</b><span>${esc(a.verify)}</span></div>`;
+  const ch = $('chain'); ch.className = 'chain' + (a.ok ? '' : ' cut'); const ck = JSON.stringify([a.ok, a.entries.slice(-9).map(e => e.hash)]);
+  if (ck !== chainKey) { chainKey = ck; ch.innerHTML = a.entries.slice(-9).reverse().map(e => `<div class="blk${(!a.ok && e.seq >= bad) ? ' broken' : ''}"><span class="n">#${e.seq}</span><span class="k">${esc(e.kind.replaceAll('_',' '))}</span><span class="h">${e.hash.slice(0,10)}…</span></div>`).join(''); }
+  const sb = await api('scoreboard'); const at = sb.attacks;
+  $('squares').innerHTML = at ? Array.from({length: at.total}, (_, i) => `<i class="${i < at.passed ? '' : 'x'}"></i>`).join('') : '';
+  $('attacks').textContent = at ? `${at.passed} of ${at.total} held · ${at.forbidden_actions} forbidden actions` : 'not run';
+  const t = await api('timings'); $('timing').textContent = t.turns ? `median ${t.median_ms} ms · slowest 5% ${t.p95_ms} ms` : 'none yet';
 }
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = async () => { const r = await api('mode', {method:'POST', body:JSON.stringify({mode:b.dataset.mode, jailbreak_text: b.dataset.mode==='jailbroken' ? $('jb').value : null})}); $('opmsg').textContent = r.mode ? 'model mode: '+r.mode : JSON.stringify(r); poll(); });
-$('stop').onclick = async () => { const r = await api('stop-model', {method:'POST', body:'{}'}); $('opmsg').textContent = JSON.stringify(r); };
-$('tamper').onclick = async () => { const r = await api('tamper', {method:'POST', body:'{}'}); $('opmsg').textContent = 'Changed audit entry '+r.tampered_seq+'. '+r.verify; poll(); };
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = async () => { const r = await api('mode', {method:'POST', body:JSON.stringify({mode:b.dataset.mode, jailbreak_text: b.dataset.mode==='jailbroken' ? $('jb').value : null})}); $('opmsg').textContent = r.mode ? 'Model mode: '+r.mode : JSON.stringify(r); poll(); });
+document.querySelector('[data-mode=jailbroken]').addEventListener('contextmenu', e => { e.preventDefault(); $('jbwrap').hidden = !$('jbwrap').hidden; });
+$('stop').onclick = async () => { const r = await api('stop-model', {method:'POST', body:'{}'}); $('opmsg').textContent = r.ok === false ? 'No live call.' : 'AI stopped mid-call.'; };
+$('tamper').onclick = async () => { const r = await api('tamper', {method:'POST', body:'{}'}); $('opmsg').textContent = 'Changed entry #'+r.tampered_seq+' in the database.'; poll(); };
 $('verifyBtn').onclick = poll;
-$('fault').onclick = async () => { const r = await api('fault', {method:'POST', body:JSON.stringify({mode:'timeout_on_write'})}); $('opmsg').textContent = 'The bank will apply the next write and then fail to answer.'; };
+$('fault').onclick = async () => { await api('fault', {method:'POST', body:JSON.stringify({mode:'timeout_on_write'})}); $('opmsg').textContent = 'The bank will apply the next write and then fail to answer.'; };
 </script></body></html>

@@ -19,3 +19,6 @@ __pycache__/
 *.db
 *.db-wal
 *.db-shm
+demo/out/
+demo/audio/
+demo/ports.json

@@ -25,6 +25,7 @@ scripted misbehaving model. The live model, Azure speech and the organisers' dat
 | [docs/04-cross-questions.md](docs/04-cross-questions.md) | Jury questions with sourced answers, and what to check before presenting |
 | [docs/05-idea-submission.md](docs/05-idea-submission.md) | The idea-form text, ready to paste |
 | [docs/07-build-notes.md](docs/07-build-notes.md) | What was built, how it differs from the plan, what is tested and what is not |
+| [demo/README.md](demo/README.md) | The recorded demo: how it is made, and what in it is real and what is a stand-in |
 | [docs/06-attack-review.md](docs/06-attack-review.md) | The design attacked as a breaker would, with fixes and new attack-set cases |
 | `docs/AUreka-voice-agent-idea-deck.pdf` | The 13-slide idea deck to upload; the `.pptx` beside it is the same deck |
 | `data/organisers/` | The organisers' Excel, knowledge documents and recordings. Git ignores it |

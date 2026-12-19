@@ -25,6 +25,22 @@ must be supplied (the tests and the attack set use a scripted model).
 | Console on 27872 | Console on 27873 | 27872 is held by another project on this machine. |
 | Agent name | "Asha" (placeholder) | Female voice as asked. One constant, `AGENT_NAME`, in `templates.py`. |
 
+## The screens, redesigned (20 December)
+
+Plain on purpose: system fonts, one terracotta accent, green and red only where they mean something.
+
+- **Call page:** a phone-style screen. Asha's header with a timer, a live state line (listening, speaking, hearing you), a chat
+  with the rules' fixed wording marked, a keypad drawer. Callers are picked from a list.
+- **Control room:** three columns. *The call* (transcript). *The rules decide* (the four trust tiers light up; each decision is a
+  card with an outcome chip; a speech-guard stop is red). *The record* (a big intact or broken verdict, the latest hash, the chain
+  as linked blocks). A bar of operator switches, the 19-square attack scoreboard and the reply delay sit underneath.
+- **Human team** and **customer's phone** pages restyled to match.
+
+## The recorded demo
+
+`demo/` holds a repeatable video of the system: see `demo/README.md`. It is the real engine and rules with a scripted model,
+the Mac's own voices and a transcript in place of speech recognition. It is a recording of a demonstration, not a test result.
+
 ## Container isolation (tested)
 
 Five networks. The llm container cannot reach the bank; the bank cannot reach the internet; the console cannot

@@ -43,8 +43,11 @@ class EventBus:
         self.subs: list[asyncio.Queue] = []
         self.recent: list[dict] = []
         self.loop: asyncio.AbstractEventLoop | None = None
+        self.n = 0
 
     def publish(self, event: dict) -> None:
+        self.n += 1
+        event = {**event, "eid": self.n}  # lets a screen that reconnects skip what it already showed
         self.recent.append(event)
         del self.recent[:-200]
         if self.loop:

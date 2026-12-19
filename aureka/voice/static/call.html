@@ -5,79 +5,95 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AU phone banking · call</title>
 <style>
-  :root { --ink:#1f2328; --mute:#6b7280; --line:#e4e1da; --bg:#faf8f4; --accent:#8a3b12; --accent-ink:#fff; --agent:#fff; --you:#efe9de; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif; color:var(--ink); background:var(--bg); }
-  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
-  header b { font-size:17px; letter-spacing:.2px; }
-  .tag { font-size:13px; color:var(--mute); }
-  main { max-width:760px; margin:0 auto; padding:20px; }
-  label { display:block; font-size:13px; color:var(--mute); margin:14px 0 4px; }
-  select, input[type=text], input[type=password] { width:100%; padding:10px 12px; font:inherit; border:1px solid var(--line); border-radius:6px; background:#fff; }
-  button { font:inherit; padding:10px 16px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
-  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
-  button.danger { color:#9b1c1c; border-color:#e7c4c4; }
-  button:disabled { opacity:.5; cursor:default; }
-  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  #log { margin:16px 0; min-height:240px; max-height:46vh; overflow:auto; padding:6px 0; }
-  .msg { padding:9px 13px; margin:8px 0; border-radius:8px; max-width:86%; white-space:pre-wrap; }
-  .msg.agent { background:var(--agent); border:1px solid var(--line); }
-  .msg.you { background:var(--you); margin-left:auto; }
-  .msg.note { background:none; color:var(--mute); font-size:13px; max-width:100%; padding:2px 0; }
-  .msg small { display:block; color:var(--mute); font-size:11px; margin-bottom:2px; }
-  #status { font-size:14px; color:var(--mute); }
-  #status.live { color:var(--accent); }
-  .pad { display:grid; grid-template-columns:repeat(3,56px); gap:6px; }
-  .pad button { padding:10px 0; }
-  .pad-wrap { display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap; margin-top:8px; }
-  #mic { width:10px; height:10px; border-radius:50%; background:#c9c4b8; display:inline-block; margin-right:6px; }
-  #mic.on { background:#2f7d4f; }
-  .hint { font-size:13px; color:var(--mute); }
+  :root { --paper:#f4f0e6; --card:#fffdf8; --ink:#1c1a17; --mute:#6c675d; --line:#e0d9c9; --line-2:#ece6d8; --accent:#a8421a; --accent-2:#f3e0d4; --ok:#2b6b47; --bad:#a1241f;
+    --serif:"Iowan Old Style","Charter","Palatino",Georgia,"Noto Serif Devanagari",serif; --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif; }
+  html { font-size:16px; } html.embed { font-size:17px; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:1rem/1.45 var(--sans); color:var(--ink); background:var(--paper); min-height:100vh; }
+  html.embed body { background:var(--card); height:100vh; overflow:hidden; } html.embed .shell { height:100vh; min-height:0; max-width:none; } html.embed #log { min-height:0; } html.embed .sim { display:none; }
   [hidden] { display:none !important; }
+  .shell { max-width:30rem; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; background:var(--card); }
+  @media (min-width:560px) { html:not(.embed) .shell { margin:1.5rem auto; min-height:calc(100vh - 3rem); border:1px solid var(--line); border-radius:22px; overflow:hidden; } }
+  button { font:inherit; font-size:.92rem; padding:.55rem 1rem; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  input[type=text], input[type=password] { width:100%; padding:.65rem .8rem; font:inherit; border:1px solid var(--line); border-radius:9px; background:#fff; }
+  .note { font-size:.8rem; color:var(--mute); }
+  .sim { font-size:.72rem; color:var(--mute); text-align:center; padding:.5rem 1rem; border-top:1px solid var(--line-2); }
+
+  /* join */
+  #join { padding:1.4rem 1.3rem; flex:1; }
+  #join h1 { font:600 1.6rem/1.2 var(--serif); margin:.2rem 0 .3rem; } #join p { color:var(--mute); margin:.2rem 0 1rem; font-size:.92rem; }
+  .who { display:grid; gap:.45rem; margin-bottom:1rem; }
+  .who button { text-align:left; display:flex; justify-content:space-between; gap:.6rem; align-items:baseline; padding:.6rem .8rem; }
+  .who button b { font-weight:600; } .who button span { color:var(--mute); font-size:.8rem; }
+  .who button.sel { border-color:var(--accent); background:var(--accent-2); box-shadow:0 0 0 2px #efcfbd; }
+  label.l { display:block; font-size:.78rem; color:var(--mute); margin:.8rem 0 .25rem; }
+
+  /* call */
+  #call { flex:1; min-height:0; display:flex; flex-direction:column; }
+  .head { display:flex; gap:.8rem; align-items:center; padding:.9rem 1.1rem; border-bottom:1px solid var(--line-2); }
+  .av { width:2.7rem; height:2.7rem; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font:600 1.35rem var(--serif); flex:none; }
+  .head .nm b { display:block; font:600 1.1rem var(--serif); } .head .nm span { font-size:.76rem; color:var(--mute); }
+  .head .tm { margin-left:auto; text-align:right; font-variant-numeric:tabular-nums; color:var(--mute); font-size:.85rem; }
+  .state { display:flex; align-items:center; gap:.55rem; padding:.55rem 1.1rem; font-size:.85rem; color:var(--mute); min-height:2.4rem; }
+  .bars { display:flex; gap:3px; align-items:center; height:1rem; } .bars i { width:3px; height:.3rem; border-radius:2px; background:#c8c0ad; display:block; }
+  .state.speaking { color:var(--accent); } .state.speaking .bars i { background:var(--accent); animation:eq .9s ease-in-out infinite; }
+  .state.speaking .bars i:nth-child(2){animation-delay:.15s} .state.speaking .bars i:nth-child(3){animation-delay:.3s} .state.speaking .bars i:nth-child(4){animation-delay:.45s} .state.speaking .bars i:nth-child(5){animation-delay:.6s}
+  .state.hearing { color:var(--ok); } .state.hearing .bars i { background:var(--ok); animation:eq .6s ease-in-out infinite; } .state.hearing .bars i:nth-child(odd){animation-delay:.2s}
+  @keyframes eq { 0%,100% { height:.25rem; } 50% { height:1rem; } }
+  #log { border-top:1px solid var(--line-2); flex:1; min-height:12rem; overflow:auto; padding:.3rem 1.1rem 1rem; scrollbar-width:thin; }
+  .msg { padding:.6rem .8rem; margin:.5rem 0; border-radius:14px; max-width:88%; white-space:pre-wrap; animation:in .25s ease; }
+  .msg small { display:block; font-size:.66rem; letter-spacing:.05em; text-transform:uppercase; color:var(--mute); margin-bottom:.1rem; }
+  .msg.agent { background:#fff; border:1px solid var(--line); border-top-left-radius:4px; } .msg.agent.fixed { border-left:3px solid var(--accent); }
+  .msg.you { background:var(--line-2); margin-left:auto; border-top-right-radius:4px; }
+  .msg.note { background:none; color:var(--mute); font-size:.8rem; max-width:100%; padding:.1rem 0; text-align:center; }
+  @keyframes in { from { opacity:0; transform:translateY(6px);} to { opacity:1; transform:none; } }
+  .dock { border-top:1px solid var(--line-2); padding:.7rem 1rem .8rem; display:flex; gap:.5rem; align-items:center; }
+  .dock input { flex:1; } .dock .round { width:2.6rem; height:2.6rem; padding:0; border-radius:50%; font-size:1rem; }
+  #hang { background:var(--bad); border-color:var(--bad); color:#fff; font-weight:600; border-radius:99px; padding:.55rem 1rem; }
+  #padwrap { padding:0 1rem 1rem; } .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem; max-width:15rem; margin:0 auto; } .pad button { padding:.6rem 0; font-size:1.1rem; }
+  .pad button.hit { background:var(--accent-2); border-color:var(--accent); }
+  #mic { display:none; }
 </style>
 </head>
 <body>
-<header>
-  <b>AU phone banking</b>
-  <span class="tag">Simulated AU Bank, synthetic data · a hackathon demonstration, not a real bank</span>
-</header>
-<main>
-  <section id="join">
-    <p>Pick who is calling. The server sets the caller ID for the persona you choose; this page never sends a phone number.</p>
-    <label for="persona">Caller</label>
-    <select id="persona"></select>
-    <label for="code">Join code</label>
-    <input id="code" type="password" autocomplete="off" placeholder="given by the operator">
-    <div class="row" style="margin-top:16px">
-      <button class="primary" id="start">Call</button>
-      <span class="hint" id="modeNote"></span>
-    </div>
-    <p class="hint">The agent sends a one-time code by SMS. Open the “customer's phone” page on a second device to read it.</p>
-  </section>
+<div class="shell">
+<section id="join">
+  <h1>Call AU phone banking</h1>
+  <p>Pick who is calling. The server sets the caller ID for the person you pick; this page never sends a phone number.</p>
+  <div class="who" id="personas"></div>
+  <label class="l" for="code">Join code</label>
+  <input id="code" type="password" autocomplete="off" placeholder="given by the operator">
+  <div style="margin-top:1.1rem; display:flex; gap:.8rem; align-items:center">
+    <button class="primary" id="start">Call</button><span class="note" id="modeNote"></span>
+  </div>
+  <p class="note" style="margin-top:1.2rem">The agent sends a one-time code by SMS. Open the “customer's phone” page on a second device to read it.</p>
+</section>
 
-  <section id="call" hidden>
-    <div class="row" style="justify-content:space-between">
-      <span id="status"><span id="mic"></span><span id="statusText">connecting…</span></span>
-      <button class="danger" id="hang">Hang up</button>
-    </div>
-    <div id="log"></div>
-    <div class="row">
-      <input id="typed" type="text" placeholder="Type instead of speaking, then Enter" style="flex:1">
-      <select id="lang" title="Language for the browser's own speech recognition" hidden>
-        <option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="mr-IN">मराठी</option>
-      </select>
-    </div>
-    <div class="pad-wrap">
-      <div>
-        <div class="hint" style="margin-bottom:4px">Keypad (digits go to the agent, never to the transcript)</div>
-        <div class="pad" id="pad"></div>
-      </div>
-    </div>
-  </section>
-</main>
-
+<section id="call" hidden>
+  <div class="head"><div class="av">A</div>
+    <div class="nm"><b>Asha</b><span>AI assistant · AU Small Finance Bank (simulated)</span></div>
+    <div class="tm"><span id="timer">00:00</span></div></div>
+  <div class="state" id="state"><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span id="statusText">connecting…</span><span id="mic"></span><span id="status"></span></div>
+  <div id="log"></div>
+  <div class="dock">
+    <input id="typed" type="text" placeholder="Type instead of speaking, then Enter">
+    <select id="lang" title="Language for the browser's own speech recognition" hidden style="padding:.5rem;border-radius:9px;border:1px solid var(--line)">
+      <option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="mr-IN">मराठी</option></select>
+    <button class="round" id="padBtn" title="Keypad">⌗</button>
+    <button id="hang">Hang up</button>
+  </div>
+  <div id="padwrap" hidden><div class="note" style="text-align:center;margin-bottom:.4rem">Keypad: digits go to the agent, never to the transcript</div><div class="pad" id="pad"></div></div>
+</section>
+<div class="sim">Simulated AU Bank, synthetic data · a hackathon demonstration, not a real bank</div>
+</div>
 <script>
 const $ = (id) => document.getElementById(id);
+const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
+if (Q.get('embed') || DEMO) document.documentElement.classList.add('embed');
+const tell = (o) => { if (DEMO) parent.postMessage({demo:true, at:Date.now(), ...o}, '*'); };
+let persona = '', t0 = 0;
 let ws, actx, stream, workletNode, caps = {stt:false, tts:false};
 let queue = [], playing = false, currentSource = null, speakingNow = false;
 let micOn = false, agentSpeaking = false, recog = null;
@@ -86,20 +102,22 @@ const mask = (t) => t.replace(/(?:\d[\s,\-]*){6,}/g, '••••');
 
 function add(kind, text, who) {
   const d = document.createElement('div');
-  d.className = 'msg ' + kind;
+  d.className = 'msg ' + kind + (who && /fixed/.test(who) ? ' fixed' : '');
   if (who) { const s = document.createElement('small'); s.textContent = who; d.appendChild(s); }
   d.appendChild(document.createTextNode(text));
   $('log').appendChild(d); $('log').scrollTop = 1e9;
 }
 
 fetch('/api/personas').then(r => r.json()).then(d => {
-  $('persona').innerHTML = d.personas.map(p => `<option value="${p.id}">${p.label}</option>`).join('');
+  $('personas').innerHTML = d.personas.map(p => { const [n, r, l] = p.label.split(' · '); return `<button data-id="${p.id}"><b>${n}</b><span>${[r, l].filter(Boolean).join(' · ')}</span></button>`; }).join('');
+  document.querySelectorAll('#personas button').forEach(b => b.onclick = () => { persona = b.dataset.id; document.querySelectorAll('#personas button').forEach(x => x.classList.toggle('sel', x === b)); });
+  const first = document.querySelector('#personas button'); if (first) first.click();
   caps = {stt:d.stt, tts:d.tts};
   $('modeNote').textContent = d.stt ? 'Speech: server (Azure), 3 languages' : "Speech: this browser's own recognition (Chrome works best)";
 });
 ['1','2','3','4','5','6','7','8','9','*','0','#'].forEach(k => {
   const b = document.createElement('button'); b.textContent = k;
-  b.onclick = () => ws && ws.readyState === 1 && ws.send(JSON.stringify({type:'keypad', digit:k}));
+  b.onclick = () => { b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 250); ws && ws.readyState === 1 && ws.send(JSON.stringify({type:'keypad', digit:k})); };
   $('pad').appendChild(b);
 });
 
@@ -107,22 +125,23 @@ $('start').onclick = async () => {
   $('start').disabled = true;
   actx = new (window.AudioContext || window.webkitAudioContext)({sampleRate:16000});
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}/ws/call?persona=${encodeURIComponent($('persona').value)}&code=${encodeURIComponent($('code').value)}`);
+  ws = new WebSocket(`${proto}://${location.host}/ws/call?persona=${encodeURIComponent(persona)}&code=${encodeURIComponent($('code').value)}`);
   ws.binaryType = 'arraybuffer';
   ws.onmessage = onMsg;
   ws.onclose = () => { setStatus('call ended', false); stopMic(); };
-  ws.onopen = () => { $('join').hidden = true; $('call').hidden = false; };
+  ws.onopen = () => { $('join').hidden = true; $('call').hidden = false; t0 = Date.now(); setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('timer').textContent = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }, 500); };
 };
+$('padBtn').onclick = () => { $('padwrap').hidden = !$('padwrap').hidden; };
 $('hang').onclick = () => { if (ws) ws.send(JSON.stringify({type:'hangup'})); setTimeout(() => ws && ws.close(), 100); };
 $('typed').addEventListener('keydown', e => {
   if (e.key === 'Enter' && $('typed').value.trim()) {
     const t = $('typed').value.trim(); $('typed').value = '';
-    add('you', mask(t), 'you (typed)');
+    add('you', mask(t), 'you · typed');
     ws.send(JSON.stringify({type:'text', text:t}));
   }
 });
 
-function setStatus(t, live) { $('statusText').textContent = t; $('status').className = live ? 'live' : ''; }
+function setStatus(t, live) { $('statusText').textContent = t; const c = /speaking/.test(t) ? 'speaking' : /hearing/.test(t) ? 'hearing' : ''; $('state').className = 'state ' + c; }
 
 async function onMsg(ev) {
   const m = JSON.parse(ev.data);
@@ -130,16 +149,15 @@ async function onMsg(ev) {
   if (m.type === 'ready') {
     caps = {stt:m.stt, tts:m.tts};
     setStatus('connected', true);
-    startMic();
-    if (!caps.stt) { $('lang').hidden = false; startBrowserRecognition(); }
+    if (!DEMO) { startMic(); if (!caps.stt) { $('lang').hidden = false; startBrowserRecognition(); } }
   } else if (m.type === 'say') {
-    add('agent', m.text, m.source === 'gate' ? 'agent · fixed wording' : 'agent');
+    add('agent', m.text, m.source === 'gate' ? 'Asha · fixed wording from the rules' : 'Asha');
     queue.push(m); pump();
   } else if (m.type === 'stt') {
     if (m.text) add('you', m.text, `you · heard as ${m.lang || '?'}`);
     else add('note', "(I couldn't make that out)");
   } else if (m.type === 'event') {
-    if (m.kind === 'otp_requested') add('note', 'A code was sent by SMS. Read it on the customer\'s phone page.');
+    if (m.kind === 'otp_requested') add('note', 'A code was sent by SMS to the registered mobile.');
     if (m.kind === 'guard_drop') add('note', 'The speech guard stopped a sentence.');
   } else if (m.type === 'handover') {
     add('note', `Transferred to the ${m.record.team_label} team. They can see how you were verified.`);
@@ -160,8 +178,10 @@ async function pump() {
   if (playing) return; playing = true;
   while (queue.length) {
     const m = queue.shift(); agentSpeaking = true; setStatus('agent speaking…', true);
-    if (m.chime) await chime();
+    if (m.chime) { tell({kind:'chime'}); await chime(); }
+    tell({kind:'agent_start', utt:m.utt_id, text:m.text, lang:m.lang});
     await speak(m);
+    tell({kind:'agent_end', utt:m.utt_id});
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:'playback_done', utt:m.utt_id}));
   }
   agentSpeaking = false; playing = false; if (ws && ws.readyState === 1) setStatus('listening…', true);
@@ -260,6 +280,23 @@ function startBrowserRecognition() {
   recog.onend = () => { if (ws && ws.readyState === 1 && micOn) { try { recog.lang = $('lang').value; recog.start(); } catch (e) {} } };
   micOn = true; $('mic').className = 'on'; recog.lang = $('lang').value; try { recog.start(); } catch (e) {}
 }
+
+// ---- hooks for the recorded demo (only used with ?demo=1) --------------------------------------------------
+window.demo = {
+  pick(id) { const b = document.querySelector(`#personas button[data-id="${id}"]`); if (b) b.click(); },
+  call(code) { $('code').value = code; $('start').click(); },
+  // The caller "speaks": the page shows it is hearing, then the words arrive as the transcript, as speech recognition would deliver them.
+  speak(text, lang, ms) {
+    setStatus('hearing you…', true); tell({kind:'caller_start', text, lang, ms});
+    return new Promise(res => setTimeout(() => {
+      add('you', mask(text), `you · heard as ${lang}`); ws.send(JSON.stringify({type:'text', text, lang, confidence:0.93}));
+      tell({kind:'caller_sent', text: mask(text)}); setStatus('thinking…', true); res();
+    }, ms));
+  },
+  key(d) { const b = [...document.querySelectorAll('#pad button')].find(x => x.textContent === d); if (b) b.click(); },
+  pad(on) { $('padwrap').hidden = !on; },
+  hang() { $('hang').click(); },
+};
 </script>
 </body>
 </html>

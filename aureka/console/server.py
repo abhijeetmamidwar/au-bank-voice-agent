@@ -14,7 +14,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse, StreamingResponse
 
 STATIC = Path(__file__).parent / "static"
-PAGES = {"": "judges.html", "judges": "judges.html", "team": "team.html", "phone": "phone.html"}
+PAGES = {"": "judges.html", "judges": "judges.html", "team": "team.html", "phone": "phone.html", "stage": "stage.html"}
 STATIC_FILES = {"common.css": "text/css"}
 
 

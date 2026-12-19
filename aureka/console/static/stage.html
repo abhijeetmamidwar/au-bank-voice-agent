@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AUreka · recording stage</title><link rel="stylesheet" href="/common.css"><style>
+html { font-size:16px; } html, body { height:100%; overflow:hidden; } body { width:1920px; height:1080px; display:grid; grid-template-rows:64px 1fr 108px; background:var(--paper); }
+#top { display:flex; align-items:center; gap:1.2rem; padding:0 28px; border-bottom:1px solid var(--line); background:var(--card); }
+#top .brand { font:600 1.7rem var(--serif); } #top .brand i { font-style:normal; color:var(--accent); } #scene { font-size:1.15rem; color:var(--mute); } #scene b { color:var(--ink); font-weight:600; }
+#top .note { margin-left:auto; font-size:.9rem; color:var(--mute); }
+#grid { display:grid; grid-template-columns:450px 1fr; gap:20px; padding:20px 28px; min-height:0; }
+#left { display:grid; grid-template-rows:1fr 250px; gap:16px; min-height:0; } iframe { border:1px solid var(--line); border-radius:14px; background:var(--card); width:100%; height:100%; display:block; }
+#caption { display:flex; flex-direction:column; justify-content:center; padding:0 28px; background:var(--card); border-top:1px solid var(--line); }
+#caption b { font:600 1.65rem/1.25 var(--serif); } #caption span { font-size:1.1rem; color:var(--mute); margin-top:.15rem; } #caption .on { color:var(--accent); }
+#card { position:fixed; inset:0; background:var(--paper); display:none; align-items:center; justify-content:center; text-align:center; flex-direction:column; padding:0 220px; z-index:9; }
+#card.show { display:flex; animation:fade .5s ease; } @keyframes fade { from { opacity:0; } to { opacity:1; } }
+#card h1 { font:600 4.2rem/1.1 var(--serif); margin:0 0 1rem; } #card h1 i { font-style:normal; color:var(--accent); }
+#card p { font-size:1.7rem; color:var(--mute); margin:.3rem 0; max-width:1250px; line-height:1.4; } #card .small { font-size:1.15rem; margin-top:2rem; }
+#card ul { text-align:left; font-size:1.55rem; line-height:1.6; margin:1rem 0; padding-left:1.2rem; } #card li { margin:.25rem 0; } #card li b { color:var(--accent); }
+</style></head><body>
+<div id="top"><span class="brand">AU<i>reka</i></span><span id="scene"></span><span class="note">Simulated AU Bank · synthetic data · scripted model, real rules</span></div>
+<div id="grid"><div id="left"><iframe id="callf"></iframe><iframe id="smsf"></iframe></div><iframe id="mainf"></iframe></div>
+<div id="caption"><b id="cap"></b><span id="sub"></span></div>
+<div id="card"></div>
+<script>
+const Q = new URLSearchParams(location.search), CALL = Q.get('call'), CODE = 'operator';
+const tl = window.__tl = [];
+addEventListener('message', e => { if (e.data && e.data.demo) tl.push(e.data); });
+const $ = id => document.getElementById(id);
+window.stage = {
+  scene(a, b) { $('scene').innerHTML = `<b>${a}</b>${b ? ' · ' + b : ''}`; },
+  caption(a, b) { $('cap').textContent = a || ''; $('sub').textContent = b || ''; },
+  card(html) { const c = $('card'); if (!html) { c.classList.remove('show'); return; } c.innerHTML = html; c.classList.add('show'); },
+  call() { $('callf').removeAttribute('srcdoc'); $('callf').src = `http://127.0.0.1:${CALL}/?demo=1`; },
+  sms(who) { $('smsf').removeAttribute('srcdoc'); $('smsf').src = `/phone?embed=1&who=${who}&code=${CODE}`; },
+  main(path) { $('mainf').src = path + (path.includes('?') ? '&' : '?') + `embed=1&code=${CODE}`; },
+  reset() { const idle = t => `<body style="margin:0;display:grid;place-items:center;height:100vh;font:17px system-ui;color:#6c675d;background:#fffdf8">${t}</body>`; $('callf').srcdoc = idle('No call in progress'); $('smsf').srcdoc = idle('The customer\'s phone'); },
+  mark(kind, extra) { tl.push({demo:true, at:Date.now(), kind, ...(extra||{})}); },
+};
+</script></body></html>
